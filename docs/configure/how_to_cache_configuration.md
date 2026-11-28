@@ -6,18 +6,18 @@ For the caching model and concurrency limitations, see [Caching configuration](c
 
 ## On this page
 
-- [Configure the loader](#configure-the-loader)
-- [Read configuration](#read-configuration)
-- [Preload and resolve per run](#preload-and-resolve-per-run)
-- [Inspect unresolved configuration](#inspect-unresolved-configuration)
-- [Configuration lifetime](#configuration-lifetime)
-- [Interpolation scope](#interpolation-scope)
+- [How to enable `LazyOmegaConfigLoader`](#how-to-enable-lazyomegaconfigloader)
+- [How to read configuration with `LazyOmegaConfigLoader`](#how-to-read-configuration-with-lazyomegaconfigloader)
+- [How to preload and resolve configuration for each run](#how-to-preload-and-resolve-configuration-for-each-run)
+- [How to inspect unresolved configuration](#how-to-inspect-unresolved-configuration)
+- [How to refresh cached configuration](#how-to-refresh-cached-configuration)
+- [How to change the interpolation scope](#how-to-change-the-interpolation-scope)
 
 !!! warning "Experimental status"
 
     `LazyOmegaConfigLoader` and its public methods are experimental and may change or be removed in a future Kedro release. Instantiating the loader emits a `KedroExperimentalWarning` once per process.
 
-## Configure the loader
+## How to enable `LazyOmegaConfigLoader`
 
 To opt in, set `CONFIG_LOADER_CLASS` and `CONFIG_LOADER_ARGS` in your project's `src/<package_name>/settings.py`:
 
@@ -33,7 +33,7 @@ CONFIG_LOADER_ARGS = {
 
 `LazyOmegaConfigLoader` accepts the same file patterns, merge strategies, custom resolvers, and runtime-parameter type-selection option as `OmegaConfigLoader`. To go back to the default loader, remove these settings or set `CONFIG_LOADER_CLASS = OmegaConfigLoader`.
 
-## Read configuration
+## How to read configuration with `LazyOmegaConfigLoader`
 
 Access a configuration key as you would with `OmegaConfigLoader`. For example,
 given `conf/base/parameters.yml`:
@@ -59,7 +59,7 @@ the loader doesn't pick up file changes on later accesses. Call `preload()`
 or create a new loader to read the files again. Ensure that the configured
 environment directories exist, even if they contain no matching files.
 
-## Preload and resolve per run
+## How to preload and resolve configuration for each run
 
 Use `preload()` before serving repeated requests. It reads and caches the
 configured files. It also resolves globals and credentials. Key
@@ -127,7 +127,7 @@ explicit override values can remain shared; see
 
     The loader copy resolves configuration. It does not create a `KedroContext`, catalog, or run a pipeline. Integration with `KedroServiceSession` is a separate step.
 
-## Inspect unresolved configuration
+## How to inspect unresolved configuration
 
 Use `get_unresolved_config(key)` to inspect a read-only, merged `DictConfig`
 without resolving its remaining interpolations. If you assigned an explicit
@@ -166,14 +166,14 @@ raw.lr = 1  # raises ReadonlyConfigError
 
 The raw merge contains the local `lr` value, but normal key access resolves
 `next_lr` within the base environment before merging. See
-[Interpolation scope](#interpolation-scope) for details.
+[How to change the interpolation scope](#how-to-change-the-interpolation-scope) for details.
 
 Use this method for inspection, not for resolving configuration. Read-only
 doesn't prevent interpolation resolution, which can happen when you access
 individual values. Use `OmegaConf.to_container(raw, resolve=False)` to inspect
 the result, and `loader[key]` to resolve configuration through the loader.
 
-## Configuration lifetime
+## How to refresh cached configuration
 
 The loader keeps its cached configuration until `preload()` is called again.
 Each `preload()` call re-reads the files and replaces the cache; if reading
@@ -199,7 +199,7 @@ reuse cached keys even if their YAML files change. Loader copies created before 
 
     An `OmegaConfigLoader` created with `runtime_params={"db_user": "alice"}` returns `alice` instead. Don't rely on runtime parameters to change credentials between runs. Pass values that change between runs through `with_runtime_params()` and the `runtime_params` resolver in parameters or catalog configuration.
 
-## Interpolation scope
+## How to change the interpolation scope
 
 Lazy resolution and environment merge order are independent. `"environment"`, the default, preserves existing results; `"merged"` resolves interpolations against the combined environments.
 

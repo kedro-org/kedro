@@ -46,7 +46,7 @@ Credentials are resolved when their files are first read, with the runtime
 parameters passed to the loader's constructor. Loader copies reuse them, so
 credentials don't vary between runs.
 Neither globals nor credentials are intended for per-run values; see
-[how credentials are cached](how_to_cache_configuration.md#configuration-lifetime).
+[how credentials are cached](how_to_cache_configuration.md#how-to-refresh-cached-configuration).
 
 ## Repeated runs
 

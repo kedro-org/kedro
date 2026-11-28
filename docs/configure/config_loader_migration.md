@@ -332,7 +332,7 @@ resolutions. Use a loader copy for each run instead.
 
 !!! warning "Loader copies don't change credentials"
 
-    Credentials are resolved once, with constructor-time runtime parameters, and every loader copy reuses them. If your credentials use `${runtime_params:...}`, see [how credentials are cached](how_to_cache_configuration.md#configuration-lifetime).
+    Credentials are resolved once, with constructor-time runtime parameters, and every loader copy reuses them. If your credentials use `${runtime_params:...}`, see [how credentials are cached](how_to_cache_configuration.md#how-to-refresh-cached-configuration).
 
 ### 4. Check error handling and dictionary updates
 
@@ -355,7 +355,7 @@ loader["parameters"] = parameters
 ```
 
 This assignment creates an explicit override, not a file update.
-Use [`get_unresolved_config()`](how_to_cache_configuration.md#inspect-unresolved-configuration)
+Use [`get_unresolved_config()`](how_to_cache_configuration.md#how-to-inspect-unresolved-configuration)
 to inspect the merged configuration before resolution, or an assigned override.
 Its result is a read-only copy.
 
@@ -378,5 +378,5 @@ Mixing direct OmegaConf operations or non-lazy loaders with concurrent
 lazy resolutions can still interfere with the global resolver registry.
 
 Keep the default interpolation scope when migrating. Review the
-[scope examples and performance trade-offs](how_to_cache_configuration.md#interpolation-scope)
+[scope examples and performance trade-offs](how_to_cache_configuration.md#how-to-change-the-interpolation-scope)
 before selecting `"merged"`, which can change resolved values.

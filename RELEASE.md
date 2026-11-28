@@ -3,13 +3,24 @@
 ## Major features and improvements
 
 - Added the experimental, opt-in `LazyOmegaConfigLoader`. It caches parsed configuration for repeated resolution with different runtime parameters. By default, the new loader resolves interpolations per environment; it also supports a `merged` scope. Use `preload()` to refresh the cache, `with_runtime_params()` to create a loader copy for each run, and `get_unresolved_config()` to inspect merged configuration without resolving its remaining interpolations. `OmegaConfigLoader` remains the default.
+- Add official support for Python 3.15.
 - Dropped support for Python 3.10 (EOL Oct 2026). Minimum supported version is now 3.11.
 
 ## Bug fixes and other changes
 
+- Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
+- Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
+
 ## Documentation changes
 
+- Documented that `client_kwargs.endpoint_url` points `s3://` paths at any S3-compatible object store, not only MinIO.
+
 ## Community contributions
+
+Many thanks to the following Kedroids for contributing PRs to this release:
+
+- [anubhavlal07](https://github.com/anubhavlal07)
+- [goanpeca](https://github.com/goanpeca)
 
 # Release 1.8.0
 

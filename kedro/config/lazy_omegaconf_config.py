@@ -67,23 +67,22 @@ class LazyOmegaConfigLoader(OmegaConfigLoader):
     resolvers are registered during locked resolution and credential reads rather
     than construction.
     Construction leaves any existing registrations of these resolvers unchanged.
-
-    It currently relies on these inherited private methods:
-
-    - ``_initialise_filesystem_and_protocol`` and ``_register_new_resolvers`` during
-      initialisation.
-    - ``_read_raw_config`` for environment paths, file discovery, hidden-file handling,
-      duplicate checks, and credential interpolation resolution.
-    - ``_resolve_from_raw_config`` for the ``"environment"`` interpolation scope.
-    - ``_register_globals_resolver`` and ``_register_runtime_params_resolver`` during
-      each locked resolution and credential read.
-    - ``_guard_runtime_params_in_catalog_type`` for catalog type-selection protection.
-    - ``_merge_configs`` when a custom merge strategy is configured.
-
-    If this class moves to ``AbstractConfigLoader``, extract or port those helpers
-    and their tests before changing the base class. Update this list when inherited
-    private dependencies change.
     """
+
+    # TODO: It currently relies on these inherited private methods from OmegaConfigLoader:
+    #     - ``_initialise_filesystem_and_protocol`` and ``_register_new_resolvers`` during
+    #       initialisation.
+    #     - ``_read_raw_config`` for environment paths, file discovery, hidden-file handling,
+    #       duplicate checks, and credential interpolation resolution.
+    #     - ``_resolve_from_raw_config`` for the ``"environment"`` interpolation scope.
+    #     - ``_register_globals_resolver`` and ``_register_runtime_params_resolver`` during
+    #       each locked resolution and credential read.
+    #     - ``_guard_runtime_params_in_catalog_type`` for catalog type-selection protection.
+    #     - ``_merge_configs`` when a custom merge strategy is configured.
+
+    #     If this class moves to ``AbstractConfigLoader``, extract or port those helpers
+    #     and their tests before changing the base class. Update this list when inherited
+    #     private dependencies change.
 
     def __init__(  # noqa: PLR0913
         self,

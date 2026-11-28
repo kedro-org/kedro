@@ -4,13 +4,13 @@ This section contains detailed information about Kedro project configuration, wh
 
 Kedro makes use of a configuration loader to load any project configuration files, which you can access through [kedro.config.OmegaConfigLoader][].
 
-For repeated access in long-lived processes, the opt-in `LazyOmegaConfigLoader`
-reuses parsed files. See [Caching configuration](caching_configuration.md)
-for its caching model and thread-safety limitations.
-
 !!! note
 
     `ConfigLoader` and `TemplatedConfigLoader` have been removed in Kedro `0.19.0`. Refer to the [migration guide for config loaders](./config_loader_migration.md) for instructions on how to update your code base to use `OmegaConfigLoader`.
+
+!!! note
+
+    There is a specific subclass of `OmegaConfigLoader` called `LazyOmegaConfigLoader` designed for long lived process, see [Use LazyOmegaConfigLoader for long lived process](configuration_basics.md#use-lazyomegaconfigloader-for-long-lived-process). The differences are technical (performance, thread safety...) rather than functional so you should read the `OmegaConfigLoader` section first.
 
 <!-- vale Kedro.headings = NO -->
 
@@ -118,3 +118,16 @@ config_patterns = {
 ```
 
 If you want to change the way configuration is loaded, you can either [customise the config patterns](how_to_configure_project.md#how-to-change-which-configuration-files-are-loaded) or [bypass the configuration loading](how_to_configure_project.md#how-to-bypass-the-configuration-loading-rules) as described in the configuration how-to guide.
+
+### Use LazyOmegaConfigLoader for long lived process
+
+`LazyOmegaConfigLoader` is a subclass of `OmegaConfigLoader` designed for repeated configuration resolution with different runtime parameters, such as in long-lived API services.
+
+|               | `OmegaConfigLoader`                                                   | `LazyOmegaConfigLoader`                                                                                                                                                                                                                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status        | Default configuration loader.                                         | Opt-in, experimental alternative.                                                                                                                                                                                                                                                                                                                                     |
+| When to use   | Single runs, or when configuration files may change between accesses. | Repeated configuration resolution in a long-lived process.                                                                                                                                                                                                                                                                                                            |
+| Performance   | Reads and parses files on each access.                                | Reuses parsed files is faster for repeated resolution but cache setup adds a penalty cost and makes a single run (such as `kedro run`) slower. *Performance depends on the project, including the number and size of configuration files, catalog entries, runtime parameters, and interpolations. Benchmark your workload before choosing a loader for performance.* |
+| Thread safety | Concurrent resolver operations can interfere.                         | Protects its own resolver operations with a lock; other OmegaConf usage can still interfere.                                                                                                                                                                                                                                                                          |
+
+See [Caching configuration](caching_configuration.md) for the caching model and concurrency limitations, and [How to cache configuration](how_to_cache_configuration.md) to enable the lazy loader.

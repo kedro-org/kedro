@@ -132,7 +132,7 @@ By default, the lazy loader restricts `oc.env` to credentials. It temporarily
 selects the configured resolver during its own operations, then restores the
 previous global `oc.env` resolver.
 
-## Further reading
+## Next steps
 
 - [How to cache configuration](how_to_cache_configuration.md)
 - [Migrate from `OmegaConfigLoader`](config_loader_migration.md#omegaconfigloader-to-lazyomegaconfigloader)

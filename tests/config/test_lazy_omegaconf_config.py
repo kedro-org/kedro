@@ -243,6 +243,61 @@ class TestLazyOmegaConfigLoader:
 
         assert loader["parameters"] == {"value": 42}
 
+    @pytest.mark.parametrize("scope", ["environment", "merged"])
+    def test_custom_resolver_kwargs_enable_cache(
+        self, tmp_path: Path, scope: str
+    ) -> None:
+        calls: list[int] = []
+
+        def count_calls() -> int:
+            calls.append(1)
+            return len(calls)
+
+        _write_yaml(
+            tmp_path / "base" / "parameters.yml",
+            {"first": "${lazy_cached_count:}", "second": "${lazy_cached_count:}"},
+        )
+        try:
+            loader = _loader(
+                tmp_path,
+                interpolation_scope=scope,
+                custom_resolvers={
+                    "lazy_cached_count": (count_calls, {"use_cache": True})
+                },
+            )
+            assert loader["parameters"] == {"first": 1, "second": 1}
+            assert len(calls) == 1
+        finally:
+            OmegaConf.clear_resolver("lazy_cached_count")
+
+    @pytest.mark.parametrize("replace", [False, True])
+    def test_custom_resolver_kwargs_replace_existing(
+        self, tmp_path: Path, replace: bool
+    ) -> None:
+        _write_yaml(
+            tmp_path / "base" / "parameters.yml",
+            {"greeting": "${lazy_replaceable_greet:world}"},
+        )
+        try:
+            _loader(
+                tmp_path,
+                custom_resolvers={"lazy_replaceable_greet": lambda x: f"old {x}"},
+            )
+            loader = _loader(
+                tmp_path,
+                custom_resolvers={
+                    "lazy_replaceable_greet": (
+                        lambda x: f"new {x}",
+                        {"replace": replace},
+                    )
+                },
+            )
+            assert loader["parameters"] == {
+                "greeting": f"{'new' if replace else 'old'} world"
+            }
+        finally:
+            OmegaConf.clear_resolver("lazy_replaceable_greet")
+
     @pytest.mark.parametrize(
         "resolver",
         [

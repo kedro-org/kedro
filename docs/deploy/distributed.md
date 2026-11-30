@@ -15,7 +15,7 @@ For better dependency management, we encourage you to containerise the entire pi
 Firstly make sure your [project requirements are up-to-date](../develop/dependencies.md) by locking them, and commit the resulting `uv.lock`:
 
 ```bash
-uv lock
+uv lock --upgrade
 ```
 
 We recommend the [`kedro-docker`](https://github.com/kedro-org/kedro-plugins/tree/main/kedro-docker) plugin to streamline the process of building the image. [Instructions for using this are in the plugin README](https://github.com/kedro-org/kedro-plugins/blob/main/README.md).

@@ -61,7 +61,8 @@ class TestIpythonCommand:
         assert result.exit_code
         error = (
             "Module 'IPython' not found. Make sure to install required project "
-            "dependencies first (for example, by running 'uv sync' or 'pip install -e .')."
+            "dependencies first (for example, by running 'uv sync', or 'pip install -r requirements.txt' "
+            "for older projects that still use a requirements.txt file)."
         )
         assert error in result.output
 

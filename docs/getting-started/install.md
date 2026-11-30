@@ -261,8 +261,8 @@ or conda.
 
 Kedro projects have a `pyproject.toml` that specifies their dependencies
 and enable sharable projects by ensuring consistency across Python packages and versions.
-This is a sample of the dependencies declared in a new Kedro project's `pyproject.toml`
-(the packages depend on the tools and starter you choose):
+This is a minimal example of the dependencies declared in a new Kedro project's `pyproject.toml`.
+The Kedro version matches your installation, and the other packages depend on the tools and starter you choose:
 
 ```toml
 [project]

@@ -385,7 +385,7 @@ class TestLazyOmegaConfigLoader:
         loader = _loader(tmp_path)
 
         with pytest.raises(UnsupportedInterpolationType):
-            loader["catalog"]
+            _ = loader["catalog"]
 
     @pytest.mark.parametrize("scope", ["environment", "merged"])
     @pytest.mark.parametrize("key", ["credentials", "parameters"])
@@ -414,7 +414,7 @@ class TestLazyOmegaConfigLoader:
             )
 
             with pytest.raises(InterpolationResolutionError, match="resolver failed"):
-                loader[key]
+                _ = loader[key]
 
             assert OmegaConf._get_resolver("oc.env") is previous_resolver
         finally:
@@ -456,7 +456,7 @@ class TestLazyOmegaConfigLoader:
         loader = _loader(tmp_path, runtime_params={"user": "original"})
         first = loader.with_runtime_params({"user": "first"})
         second = loader.with_runtime_params({"user": "second"})
-        first["parameters"]
+        assert first["parameters"] == {"value": 1, "user": "first"}
 
         assert first["credentials"] == {"db": {"user": "original"}}
         assert second["credentials"] == {"db": {"user": "original"}}
@@ -474,8 +474,8 @@ class TestLazyOmegaConfigLoader:
                 root / "base" / "credentials.yml", {"db": {"user": "${globals:owner}"}}
             )
             loaders[name] = _loader(root)
-        loaders["a"]["parameters"]
-        loaders["b"]["parameters"]
+        assert loaders["a"]["parameters"] == {"value": 1}
+        assert loaders["b"]["parameters"] == {"value": 1}
 
         assert loaders["a"]["credentials"] == {"db": {"user": "a"}}
 

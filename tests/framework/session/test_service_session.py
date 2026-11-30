@@ -729,6 +729,10 @@ class TestKedroServiceSession:
     def test_multiple_runs(self, fake_project, mock_runner, mocker):
         """Test that running multiple times in the same session works and generates different run_ids."""
         mocker.patch(
+            "kedro.framework.session.service_session.generate_timestamp",
+            side_effect=["first_run", "second_run"],
+        )
+        mocker.patch(
             "kedro.framework.session.service_session._create_hook_manager"
         ).return_value.hook
         mocker.patch(
@@ -784,7 +788,8 @@ class TestKedroServiceSession:
                 ]["session_id"]
             )
         assert first_session_id == second_session_id
-        assert first_run_id != second_run_id
+        assert first_run_id == "first_run"
+        assert second_run_id == "second_run"
         assert first_runtime_params == {"param1": "value1"}
         assert second_runtime_params == {"param2": "value2"}
 

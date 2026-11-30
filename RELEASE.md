@@ -9,7 +9,7 @@
 
 - Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
 - Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
-- Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`. Existing projects, and projects created with `kedro new --starter`, are not migrated.
+- Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`, which no longer installs the development tools in new projects. Existing projects are not migrated. When a starter that still declares a `dev` extra is used with `kedro new --starter`, that extra is moved into the `dev` dependency group at project creation.
 
 ## Documentation changes
 

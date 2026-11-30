@@ -90,3 +90,16 @@ def test_pyproject_is_untouched_without_a_legacy_dev_extra(tmp_path, monkeypatch
     utils._migrate_dev_extra(project)
 
     assert project.read_text() == original
+
+
+def test_pyspark_selection_works_without_requirements_txt(tmp_path, monkeypatch):
+    monkeypatch.setattr(utils, "current_dir", tmp_path)
+    project = tmp_path / "pyproject.toml"
+    project.write_text('[project]\nname = "demo"\n')
+    missing_requirements = tmp_path / "requirements.txt"
+
+    utils.setup_template_tools(
+        "['PySpark']", missing_requirements, project, "demo", "False"
+    )
+
+    assert not missing_requirements.exists()

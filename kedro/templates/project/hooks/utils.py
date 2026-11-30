@@ -242,6 +242,8 @@ def setup_template_tools(
 
     if "PySpark" in selected_tools_list and example_pipeline != "True":
         _remove_pyspark_starter_files(python_package_name)
-        # Remove requirements used by example pipelines
-        _remove_from_file(requirements_file_path, example_pipeline_requirements)
-        _remove_extras_from_kedro_datasets(requirements_file_path)
+        # Starters may still ship a requirements.txt; the project template does not
+        if requirements_file_path.exists():
+            # Remove requirements used by example pipelines
+            _remove_from_file(requirements_file_path, example_pipeline_requirements)
+            _remove_extras_from_kedro_datasets(requirements_file_path)

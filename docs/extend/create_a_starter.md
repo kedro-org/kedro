@@ -74,7 +74,6 @@ Here is the layout of the project as a Cookiecutter template:
 ├── notebooks                    # Project related Jupyter notebooks (can be used for experimental code before moving the code to src)
 ├── pyproject.toml               #
 ├── README.md                    # Project README
-├── requirements.txt
 └── src                          # Project source code
     └── {{ cookiecutter.python_package }}
        ├── __init.py__

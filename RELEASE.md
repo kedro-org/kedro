@@ -2,19 +2,28 @@
 
 ## Major features and improvements
 
+- Add official support for Python 3.15.
 - Dropped support for Python 3.10 (EOL Oct 2026). Minimum supported version is now 3.11.
 
 ## Bug fixes and other changes
 
 - Fixed `LLMContextNode` failing with `TypeError` when a tool input is a nested parameter, such as `params:retrieval.top_k`, or another dotted name. The builder now receives the input under the last segment of its name (`top_k`).
+- Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
+- Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
+- Fixed `%load_node` reading the node's source file with the platform encoding. It now reads it as UTF-8, or the encoding declared in the file (PEP 263).
 
 ## Documentation changes
+
+- Documented that `client_kwargs.endpoint_url` points `s3://` paths at any S3-compatible object store, not only MinIO.
 
 ## Community contributions
 
 Many thanks to the following Kedroids for contributing PRs to this release:
 
 - [Shizoqua](https://github.com/Shizoqua)
+- [anubhavlal07](https://github.com/anubhavlal07)
+- [goanpeca](https://github.com/goanpeca)
+- [Huzaifa Farooq](https://github.com/SparkDrago05)
 
 # Release 1.8.0
 

@@ -2,6 +2,16 @@
 
 ## Major features and improvements
 
+## Bug fixes and other changes
+
+## Documentation changes
+
+## Community contributions
+
+# Release 1.9.0
+
+## Major features and improvements
+
 - Add official support for Python 3.15.
 - Dropped support for Python 3.10 (EOL Oct 2026). Minimum supported version is now 3.11.
 
@@ -14,12 +24,14 @@
 
 ## Documentation changes
 
+- Fixed the Kedro-Viz banner link in the README.
 - Documented that `client_kwargs.endpoint_url` points `s3://` paths at any S3-compatible object store, not only MinIO.
 
 ## Community contributions
 
 Many thanks to the following Kedroids for contributing PRs to this release:
 
+- [Deniz Erdogan](https://github.com/erdogan-deniz)
 - [anubhavlal07](https://github.com/anubhavlal07)
 - [goanpeca](https://github.com/goanpeca)
 - [Charan Rathore](https://github.com/charan-rathore)

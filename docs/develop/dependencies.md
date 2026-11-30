@@ -6,7 +6,7 @@ When you create a project, you then introduce additional dependencies for the ta
 
 ## Declare project-specific dependencies
 
-When you create a new Kedro project, the project's dependencies are declared in the `[project].dependencies` section of `pyproject.toml`, which is the source of truth. The generated `requirements.txt` is deprecated and will be removed in a future release.
+When you create a new Kedro project, the project's dependencies are declared in the `[project].dependencies` section of `pyproject.toml`, which is the source of truth.
 
 To add a dependency, run `uv add <package>`, or edit `pyproject.toml` directly.
 

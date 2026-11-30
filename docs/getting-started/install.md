@@ -261,34 +261,17 @@ or conda.
 
 Kedro projects have a `pyproject.toml` that specifies their dependencies
 and enable sharable projects by ensuring consistency across Python packages and versions.
-A `requirements.txt` file is also included for compatibility with legacy workflows.
+This is a sample of the dependencies declared in a new Kedro project's `pyproject.toml`
+(the packages depend on the tools and starter you choose):
 
-This is a sample of the dependencies found in the Spaceflights Kedro project
-(you may find that the versions differ slightly depending on the version of Kedro):
-
-```text
-# code quality packages
-ipython~=8.10; python_version >= '3.8'
-ruff==0.1.8
-
-# notebook tooling
-jupyter~=1.0
-jupyterlab_server>=2.11.1
-jupyterlab~=3.0
-
-# Pytest + useful extensions
-pytest-cov>=3,<7
-pytest-mock>=1.7.1, <2.0
-pytest~=7.2
-
-# Kedro dependencies and datasets to work with different data formats (including CSV, Excel, and Parquet)
-kedro~=0.19.0
-kedro-datasets[pandas-csvdataset, pandas-exceldataset, pandas-parquetdataset]>=3.0
-kedro-telemetry>=0.3.1
-kedro-viz~=6.0 # Visualise pipelines
-
-# For modelling in the data science pipeline
-scikit-learn~=1.0
+```toml
+[project]
+dependencies = [
+    "ipython>=8.10",
+    "jupyterlab>=3.0",
+    "notebook",
+    "kedro~=1.0",
+]
 ```
 
 === "uv"
@@ -299,20 +282,13 @@ scikit-learn~=1.0
     uv sync
     ```
 
-    Alternatively, you can use the lower level interface to install the dependencies
-    directly from the `requirements.txt` file:
-
-    ```bash
-    uv pip install -r requirements.txt
-    ```
-
 === "Other native tools"
 
-    You can use pip or similar tools to install the dependencies
-    directly from the `requirements.txt` file:
+    You can use pip or similar tools to install the project and its dependencies
+    from `pyproject.toml`:
 
     ```bash
-    pip install -r requirements.txt
+    pip install -e .
     ```
 
 === "conda"

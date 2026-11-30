@@ -14,6 +14,7 @@
 
 ## Documentation changes
 
+- Made the documentation easier for AI agents to use: added `llms.txt`, a "Kedro for LLMs" cheatsheet page, a Markdown copy of every page (append `.md` to a page URL), and an `llms-full.txt` bundle of the narrative documentation. The README, the docs home page, and every page's `<head>` point to them, and the docs build checks `llms.txt` against the site navigation.
 - Documented that `client_kwargs.endpoint_url` points `s3://` paths at any S3-compatible object store, not only MinIO.
 
 ## Community contributions

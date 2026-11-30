@@ -19,6 +19,8 @@
 
 - Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
 - Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
+- Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`, which no longer installs the development tools in new projects. Existing projects are not migrated. When a starter that still declares a `dev` extra is used with `kedro new --starter`, that extra is moved into the `dev` dependency group at project creation.
+- Fixed `%load_node` reading the node's source file with the platform encoding. It now reads it as UTF-8, or the encoding declared in the file (PEP 263).
 
 ## Documentation changes
 
@@ -32,6 +34,8 @@ Many thanks to the following Kedroids for contributing PRs to this release:
 - [Deniz Erdogan](https://github.com/erdogan-deniz)
 - [anubhavlal07](https://github.com/anubhavlal07)
 - [goanpeca](https://github.com/goanpeca)
+- [Charan Rathore](https://github.com/charan-rathore)
+- [Huzaifa Farooq](https://github.com/SparkDrago05)
 
 # Release 1.8.0
 

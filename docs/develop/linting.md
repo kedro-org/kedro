@@ -89,11 +89,12 @@ making code reviews easier and less time-consuming.
 
 ### Install `pre-commit`
 
-You can install `pre-commit` along with other dependencies by including it in the `requirements.txt` file of your
-Kedro project by adding the following line:
+You can install `pre-commit` along with other dependencies by adding it to the `dev` dependency group of your
+Kedro project's `pyproject.toml`:
 
-```text
-pre-commit
+```toml
+[dependency-groups]
+dev = ["pre-commit"]
 ```
 
 You can also install `pre-commit` using the following command:

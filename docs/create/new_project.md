@@ -126,11 +126,13 @@ When creating your new Kedro project, use the values `yes` or `no` to register c
 
 ## Run the new project
 
-Whichever options you selected for tools and example code, after `kedro new` has completed, the next step is to navigate to the project folder (`cd <project-name>`) and install dependencies with `pip` as follows:
+Whichever options you selected for tools and example code, after `kedro new` has completed, the next step is to navigate to the project folder (`cd <project-name>`) and install dependencies with `uv` as follows:
 
 ```bash
-uv pip install -r requirements.txt
+uv sync
 ```
+
+If you use `pip` instead, run `pip install -e .`.
 
 Now run the project:
 

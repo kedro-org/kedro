@@ -1,3 +1,7 @@
+---
+description: "Declares and installs project-specific dependencies and sets up reproducible environments."
+---
+
 # Dependencies
 
 Both `pip install kedro` and `conda install -c conda-forge kedro` install the core Kedro module, which includes the CLI tool, project template, pipeline abstraction, framework, and support for configuration.
@@ -8,7 +12,7 @@ When you create a project, you then introduce additional dependencies for the ta
 
 When you create a new Kedro project, the project's dependencies are declared in the `[project].dependencies` section of `pyproject.toml`, which is the source of truth.
 
-To add a dependency, run `uv add <package>`, or edit `pyproject.toml` directly.
+To add a dependency, run `uv add <package>`, which edits `pyproject.toml` and updates the lockfile, or edit `pyproject.toml` directly.
 
 ## Install project-specific dependencies
 
@@ -17,6 +21,8 @@ When someone clones your project, they can install the project-specific dependen
 ```bash
 uv sync
 ```
+
+`uv sync` also installs the `dev` dependency group by default; use `uv sync --no-dev` to skip it.
 
 If you use `pip` instead, run:
 
@@ -58,4 +64,4 @@ To pin the project dependencies and the transitive dependencies to specific vers
 
 To update specific packages, run `uv lock --upgrade-package <package>`.
 
-If you need a `requirements.txt` for tooling that expects one, generate it with `uv export --format requirements-txt`.
+If you need a `requirements.txt` for tooling that expects one, generate it with `uv export --format requirements-txt -o requirements.txt`.

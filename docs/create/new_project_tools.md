@@ -1,3 +1,7 @@
+---
+description: "Customises new projects by specifying tools through CLI inputs or YAML configuration."
+---
+
 # Tools to customise a new Kedro project
 
 There are several ways to customise your new project with the tools and example code:
@@ -272,7 +276,7 @@ You can learn more about Kedro's recommended [project directory structure](https
 
 ### PySpark
 
-The `PySpark` tool adjusts the project setup for Spark jobs. Project dependencies are declared in `pyproject.toml`. This enables you to process datasets using Apache Spark for scalable data processing.
+The `PySpark` tool adds PySpark to the project's `pyproject.toml` and adjusts the project setup for Spark jobs. This enables you to process datasets using Apache Spark for scalable data processing.
 PySpark aligns with Kedro's scalability principle because it provides data processing capabilities for large datasets.
 See the [PySpark integration documentation](https://docs.kedro.org/en/stable/integrations-and-plugins/pyspark_integration/) for more information on setup and usage.
 

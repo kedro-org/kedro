@@ -73,7 +73,7 @@ To see and update the dependency requirements for your project, use the `depende
 > Jupyter, JupyterLab, and IPython are already included in the project requirements by default, so once you have run `uv sync` (or `pip install -e .`) you will not need to take any extra steps before you use them.
 
 ### Jupyter
-To use Jupyter notebooks in your Kedro project, you need to install Jupyter:
+Jupyter is included by default. If you have removed it, reinstall it with:
 
 ```
 uv add jupyter
@@ -86,7 +86,7 @@ kedro jupyter notebook
 ```
 
 ### JupyterLab
-To use JupyterLab, you need to install it:
+JupyterLab is included by default. If you have removed it, reinstall it with:
 
 ```
 uv add jupyterlab

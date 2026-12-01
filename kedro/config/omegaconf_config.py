@@ -41,7 +41,8 @@ def _register_resolver(*args: Any, **kwargs: Any) -> None:
     version = tuple(int(p) for p in re.findall(r"\d+", omegaconf.__version__)[:2])
     if version >= (2, 4):
         OmegaConf.register_resolver(*args, **kwargs)
-    else:
+    else:  # pragma: no cover
+        # Only reachable with omegaconf < 2.4, while CI runs the latest omegaconf.
         OmegaConf.register_new_resolver(*args, **kwargs)
 
 

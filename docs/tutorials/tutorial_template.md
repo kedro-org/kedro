@@ -4,7 +4,7 @@ description: "Creates the spaceflights project with `kedro new` and the `spacefl
 
 # Set up the spaceflights project
 
-This section shows how to create a new project with `kedro new` using the [Kedro spaceflights starter](https://github.com/kedro-org/kedro-starters/tree/main/spaceflights-pandas) and install project dependencies (with `pip install -r requirements.txt`).
+This section shows how to create a new project with `kedro new` using the [Kedro spaceflights starter](https://github.com/kedro-org/kedro-starters/tree/main/spaceflights-pandas) and install project dependencies (with `uv sync`).
 
 ## Create a new project
 

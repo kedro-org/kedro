@@ -4,17 +4,23 @@
 
 - Add official support for Python 3.15.
 - Dropped support for Python 3.10 (EOL Oct 2026). Minimum supported version is now 3.11.
+- Made the project template and CLI error messages uv-first: `pyproject.toml` is now documented as the source of truth for dependencies.
 
 ## Bug fixes and other changes
 
 - Fixed `LLMContextNode` failing with `TypeError` when a tool input is a nested parameter, such as `params:retrieval.top_k`, or another dotted name. The builder now receives the input under the last segment of its name (`top_k`).
 - Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
 - Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
+- Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`, which no longer installs the development tools in new projects. Existing projects are not migrated. When a starter that still declares a `dev` extra is used with `kedro new --starter`, that extra is moved into the `dev` dependency group at project creation.
 - Fixed `%load_node` reading the node's source file with the platform encoding. It now reads it as UTF-8, or the encoding declared in the file (PEP 263).
+- Fixed the `OmegaConfigLoader` deprecation warnings with `omegaconf` 2.4: resolvers are now registered with `OmegaConf.register_resolver()` on `omegaconf` 2.4 and later, and with `OmegaConf.register_new_resolver()` on earlier versions.
 
 ## Documentation changes
 
+- Added a one-sentence `description:` to the frontmatter of every documentation page, so each page has its own meta description for search engines and AI agents.
+- Made the documentation easier for AI agents to use: added `llms.txt`, a "Kedro for LLMs" cheatsheet page, a Markdown copy of every page (append `.md` to a page URL), and an `llms-full.txt` bundle of the narrative documentation. The README, the docs home page, and every page's `<head>` point to them, and the docs build checks `llms.txt` against the site navigation.
 - Documented that `client_kwargs.endpoint_url` points `s3://` paths at any S3-compatible object store, not only MinIO.
+- Updated the `omegaconf` links in the configuration documentation to point to the new `omegaconf` documentation site.
 
 ## Community contributions
 
@@ -23,6 +29,7 @@ Many thanks to the following Kedroids for contributing PRs to this release:
 - [Shizoqua](https://github.com/Shizoqua)
 - [anubhavlal07](https://github.com/anubhavlal07)
 - [goanpeca](https://github.com/goanpeca)
+- [Charan Rathore](https://github.com/charan-rathore)
 - [Huzaifa Farooq](https://github.com/SparkDrago05)
 
 # Release 1.8.0

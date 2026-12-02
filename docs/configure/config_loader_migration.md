@@ -1,3 +1,7 @@
+---
+description: "Migrates deprecated ConfigLoader and TemplatedConfigLoader to the OmegaConfigLoader class."
+---
+
 # Migration guide for config loaders
 
 The `ConfigLoader` and `TemplatedConfigLoader` classes have been deprecated since Kedro `0.18.12` and were removed in Kedro `0.19.0`. To use that release or later, you must adopt the [kedro.config.OmegaConfigLoader][].
@@ -7,7 +11,7 @@ This migration guide outlines the primary distinctions between the old loaders a
 
 ### 1. Install the required library
 
-The [`OmegaConfigLoader`](configuration_basics.md#omegaconfigloader) was introduced in Kedro `0.18.5` and is based on [OmegaConf](https://omegaconf.readthedocs.io/). To use it you need Kedro (version `0.18.5` or later) and `omegaconf` installed.
+The [`OmegaConfigLoader`](configuration_basics.md#omegaconfigloader) was introduced in Kedro `0.18.5` and is based on [OmegaConf](https://omegaconf.cli.dev/). To use it you need Kedro (version `0.18.5` or later) and `omegaconf` installed.
 You can install both using `pip`:
 
 ```bash
@@ -75,7 +79,7 @@ For error and exception handling, most errors are the same. Those you need to be
 
 ### 1. Install the required library
 
-The [`OmegaConfigLoader`](configuration_basics.md#omegaconfigloader) was introduced in Kedro `0.18.5` and is based on [OmegaConf](https://omegaconf.readthedocs.io/). Features that replace `TemplatedConfigLoader` functionality have been released in later versions, so we recommend users
+The [`OmegaConfigLoader`](configuration_basics.md#omegaconfigloader) was introduced in Kedro `0.18.5` and is based on [OmegaConf](https://omegaconf.cli.dev/). Features that replace `TemplatedConfigLoader` functionality have been released in later versions, so we recommend users
 install Kedro version `0.18.13` or later to properly replace the `TemplatedConfigLoader` with `OmegaConfigLoader`.
 You can install both this Kedro version and `omegaconf` using `pip`:
 
@@ -175,7 +179,7 @@ Suppose you are migrating a templated **catalog** file from using `TemplatedConf
 
 #### Providing default values for templates with `oc.select`
 
-To provide a default for any template values you have to use [the OmegaConf `oc.select` resolver](https://omegaconf.readthedocs.io/en/latest/custom_resolvers.html#oc-select).
+To provide a default for any template values you have to use [the OmegaConf `oc.select` resolver](https://omegaconf.cli.dev/docs/reference/built-in-resolvers#ocselect).
 
 ```diff
 boats:

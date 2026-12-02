@@ -1,3 +1,7 @@
+---
+description: "Sets up Python formatting tools and automated linting with pre-commit hooks."
+---
+
 # Code formatting and linting
 
 ## Introduction
@@ -23,7 +27,7 @@ There are a variety of Python tools available to use with your Kedro projects. T
 To install `ruff` add the following section to the `pyproject.toml` file located in the project root:
 
 ```toml
-[project.optional-dependencies]
+[dependency-groups]
 dev = ["ruff"]
 ```
 
@@ -31,8 +35,12 @@ Then to install your project including all the project-specific dependencies and
 project and run:
 
 ```bash
-pip install ."[dev]"
+pip install . --group dev
 ```
+
+!!! note
+
+    The `--group` flag requires pip 25.1 or newer. If you use uv, `uv sync` installs the `dev` group by default.
 
 You can instead install the linting tools individually using the following shell commands:
 
@@ -81,11 +89,12 @@ making code reviews easier and less time-consuming.
 
 ### Install `pre-commit`
 
-You can install `pre-commit` along with other dependencies by including it in the `requirements.txt` file of your
-Kedro project by adding the following line:
+You can install `pre-commit` along with other dependencies by adding it to the `dev` dependency group of your
+Kedro project's `pyproject.toml`:
 
-```text
-pre-commit
+```toml
+[dependency-groups]
+dev = ["pre-commit"]
 ```
 
 You can also install `pre-commit` using the following command:

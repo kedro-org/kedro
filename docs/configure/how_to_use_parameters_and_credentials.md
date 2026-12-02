@@ -521,7 +521,7 @@ except MissingConfigException:
 
 ## How to load credentials through environment variables
 
-The [kedro.config.OmegaConfigLoader][] enables you to load credentials from environment variables. To achieve this you have to use the [kedro.config.OmegaConfigLoader][] and the `omegaconf` [`oc.env` resolver](https://omegaconf.readthedocs.io/en/2.3_branch/custom_resolvers.html#oc-env).
+The [kedro.config.OmegaConfigLoader][] enables you to load credentials from environment variables. To achieve this you have to use the [kedro.config.OmegaConfigLoader][] and the `omegaconf` [`oc.env` resolver](https://omegaconf.cli.dev/docs/reference/built-in-resolvers#ocenv).
 You can use the `oc.env` resolver to access credentials from environment variables in your `credentials.yml`:
 
 ```yaml

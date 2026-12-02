@@ -12,6 +12,7 @@
 - Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
 - Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`, which no longer installs the development tools in new projects. Existing projects are not migrated. When a starter that still declares a `dev` extra is used with `kedro new --starter`, that extra is moved into the `dev` dependency group at project creation.
 - Fixed `%load_node` reading the node's source file with the platform encoding. It now reads it as UTF-8, or the encoding declared in the file (PEP 263).
+- Fixed the `OmegaConfigLoader` deprecation warnings with `omegaconf` 2.4: resolvers are now registered with `OmegaConf.register_resolver()` on `omegaconf` 2.4 and later, and with `OmegaConf.register_new_resolver()` on earlier versions.
 - The warning logged when dataset validation fails with `severity: warn` now says that the data is passed through unchanged, without the validator's changes such as type coercion.
 
 ## Documentation changes
@@ -19,6 +20,7 @@
 - Added a one-sentence `description:` to the frontmatter of every documentation page, so each page has its own meta description for search engines and AI agents.
 - Made the documentation easier for AI agents to use: added `llms.txt`, a "Kedro for LLMs" cheatsheet page, a Markdown copy of every page (append `.md` to a page URL), and an `llms-full.txt` bundle of the narrative documentation. The README, the docs home page, and every page's `<head>` point to them, and the docs build checks `llms.txt` against the site navigation.
 - Documented that `client_kwargs.endpoint_url` points `s3://` paths at any S3-compatible object store, not only MinIO.
+- Updated the `omegaconf` links in the configuration documentation to point to the new `omegaconf` documentation site.
 - Documented that data failing validation with `severity: warn` is passed through unchanged, so a node's input types can depend on whether the data passed.
 
 ## Community contributions

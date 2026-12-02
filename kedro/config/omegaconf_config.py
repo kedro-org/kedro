@@ -97,7 +97,7 @@ class OmegaConfigLoader(AbstractConfigLoader):
     ```
 
     ``OmegaConf`` supports variable interpolation in configuration
-    https://omegaconf.cli.dev/docs/guides/merge. It is
+    https://omegaconf.cli.dev/docs/concepts/interpolation. It is
     recommended to use this instead of yaml anchors with the ``OmegaConfigLoader``.
 
     This version of the ``OmegaConfigLoader`` does not support any of the built-in ``OmegaConf``

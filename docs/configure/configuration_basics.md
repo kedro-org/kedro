@@ -18,7 +18,7 @@ Kedro makes use of a configuration loader to load any project configuration file
 
 <!-- vale Kedro.headings = YES -->
 
-[OmegaConf](https://omegaconf.readthedocs.io/) is a Python library designed to handle and manage settings. It serves as a YAML-based hierarchical system to organise configurations, which can be structured to accommodate various sources, allowing you to merge settings from multiple locations.
+[OmegaConf](https://omegaconf.cli.dev/) is a Python library designed to handle and manage settings. It serves as a YAML-based hierarchical system to organise configurations, which can be structured to accommodate various sources, allowing you to merge settings from multiple locations.
 
 From Kedro 0.18.5 you can use the [kedro.config.OmegaConfigLoader][] which uses `OmegaConf` to load data.
 

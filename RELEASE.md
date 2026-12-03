@@ -5,12 +5,14 @@
 - Add official support for Python 3.15.
 - Dropped support for Python 3.10 (EOL Oct 2026). Minimum supported version is now 3.11.
 - Made the project template and CLI error messages uv-first: `pyproject.toml` is now documented as the source of truth for dependencies.
+- **Breaking change to the project template:** newly generated projects, including those from the `kedro-starters` starters, no longer contain a `requirements.txt`. Dependencies are declared only in `[project].dependencies` in `pyproject.toml`. Install them with `uv sync` or `pip install -e .`, and add new ones with `uv add <package>`. Use `uv export --format requirements-txt` if your tooling needs a `requirements.txt`. Existing projects are not affected.
+- Changed the PySpark option without the example pipeline to remove the example pipeline dependencies (`seaborn`, `scikit-learn`) and the `kedro-datasets` extras from `pyproject.toml`.
 
 ## Bug fixes and other changes
 
 - Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
 - Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
-- Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`, which no longer installs the development tools in new projects. Existing projects are not migrated. When a starter that still declares a `dev` extra is used with `kedro new --starter`, that extra is moved into the `dev` dependency group at project creation.
+- Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`, which no longer installs the development tools in new projects. Existing projects are not migrated.
 - Fixed `%load_node` reading the node's source file with the platform encoding. It now reads it as UTF-8, or the encoding declared in the file (PEP 263).
 - Fixed the `OmegaConfigLoader` deprecation warnings with `omegaconf` 2.4: resolvers are now registered with `OmegaConf.register_resolver()` on `omegaconf` 2.4 and later, and with `OmegaConf.register_new_resolver()` on earlier versions.
 

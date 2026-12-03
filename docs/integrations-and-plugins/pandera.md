@@ -25,17 +25,13 @@ To set yourself up, create a new Kedro project:
 kedro new --starter=spaceflights-pandas --name spaceflights-pandera
 ```
 
-Navigate to your project directory and add Pandera with pandas support to your `requirements.txt`:
+Navigate to your project directory and add Pandera with pandas support to your project dependencies:
 
 ```bash
-pandera[pandas]>=0.24
+uv add "pandera[pandas]>=0.24"
 ```
 
-Install the project dependencies:
-
-```bash
-uv pip install -r requirements.txt
-```
+If you use `pip`, add `pandera[pandas]>=0.24` to the `dependencies` list in `pyproject.toml` and run `pip install -e .`.
 
 ## Use cases
 

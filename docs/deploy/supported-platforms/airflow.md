@@ -218,7 +218,7 @@ MWAA, or Managed Workflows for Apache Airflow, is an AWS service that makes it e
         aws_secret_access_key: ******************************************
     ```
 
-5. Add `s3fs` to your project’s `requirements.txt` in `new-kedro-project` to enable communication with AWS S3. Some libraries trigger dependency conflicts in the Airflow environment, so keep the requirements list lean and avoid adding `kedro-viz` and `pytest`.
+5. Add `s3fs` to your project's `dependencies` in `pyproject.toml` in `new-kedro-project` (for example, with `uv add s3fs`) to enable communication with AWS S3. Some libraries trigger dependency conflicts in the Airflow environment, so keep the dependencies list lean and avoid adding `kedro-viz` and `pytest`.
 
     ```shell
     s3fs

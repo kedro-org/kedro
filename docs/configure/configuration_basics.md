@@ -1,3 +1,7 @@
+---
+description: "Details Kedro project configuration using `OmegaConfigLoader`, configuration sources, environments, and loading."
+---
+
 # Configuration
 
 This section contains detailed information about Kedro project configuration, which you can use to store settings for your project such as [parameters](./parameters_and_credentials.md#parameters), [credentials](./parameters_and_credentials.md#credentials), the [Data Catalog](../catalog-data/data_catalog.md), and [logging information](../develop/logging.md).
@@ -18,7 +22,7 @@ Kedro makes use of a configuration loader to load any project configuration file
 
 <!-- vale Kedro.headings = YES -->
 
-[OmegaConf](https://omegaconf.readthedocs.io/) is a Python library designed to handle and manage settings. It serves as a YAML-based hierarchical system to organise configurations, which can be structured to accommodate various sources, allowing you to merge settings from multiple locations.
+[OmegaConf](https://omegaconf.cli.dev/) is a Python library designed to handle and manage settings. It serves as a YAML-based hierarchical system to organise configurations, which can be structured to accommodate various sources, allowing you to merge settings from multiple locations.
 
 From Kedro 0.18.5 you can use the [kedro.config.OmegaConfigLoader][] which uses `OmegaConf` to load data.
 

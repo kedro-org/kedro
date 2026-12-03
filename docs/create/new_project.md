@@ -1,3 +1,7 @@
+---
+description: "Creates a basic Kedro project using `kedro new` and explains next steps."
+---
+
 # Create a new Kedro project
 
 There are several ways to create a new Kedro project. This page explains the flow to create a basic project using `kedro new` to output a project directory containing the basic files and subdirectories that make up a Kedro project. Please note that users need [`Git`](https://git-scm.com/) installed for the `kedro new` flow.
@@ -122,11 +126,13 @@ When creating your new Kedro project, use the values `yes` or `no` to register c
 
 ## Run the new project
 
-Whichever options you selected for tools and example code, after `kedro new` has completed, the next step is to navigate to the project folder (`cd <project-name>`) and install dependencies with `pip` as follows:
+Whichever options you selected for tools and example code, after `kedro new` has completed, the next step is to navigate to the project folder (`cd <project-name>`) and install dependencies with `uv` as follows:
 
 ```bash
-uv pip install -r requirements.txt
+uv sync
 ```
+
+If you use `pip` instead, run `pip install -e .`.
 
 Now run the project:
 

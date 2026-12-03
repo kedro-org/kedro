@@ -1,3 +1,7 @@
+---
+description: "Integrates Great Expectations for data quality validation and profiling in Kedro."
+---
+
 # How to validate data in your Kedro workflow using Great Expectations
 
 [Great Expectations](https://docs.greatexpectations.io/docs/home/) (GE) is an open-source data quality framework that helps you validate, document, and profile your data.
@@ -35,13 +39,11 @@ To set yourself up, create a new Kedro project:
 
 `kedro new --starter=spaceflights-pandas --name spaceflights-great-expectations`
 
-Navigate to your project directory and add Great Expectations to your requirements.txt:
+Navigate to your project directory and add Great Expectations to your project dependencies:
 
-`great-expectations>=1.8.0`
+`uv add "great-expectations>=1.8.0"`
 
-Install the project dependencies:
-
-`uv pip install -r requirements.txt`
+This also installs the project dependencies. If you use `pip`, add `great-expectations>=1.8.0` to the `dependencies` list in `pyproject.toml` and run `pip install -e .`.
 
 ## Understanding Great Expectations
 

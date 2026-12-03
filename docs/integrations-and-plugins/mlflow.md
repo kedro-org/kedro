@@ -1,3 +1,7 @@
+---
+description: "Integrates MLflow for tracking experiments, packaging runs and deploying models in Kedro."
+---
+
 # How to add MLflow to your Kedro workflow
 
 [MLflow](https://mlflow.org/) is an open-source platform for managing the end-to-end machine learning lifecycle.
@@ -20,8 +24,7 @@ To set yourself up, create a new Kedro project:
 ```
 $ kedro new --starter=spaceflights-pandas --name spaceflights-mlflow
 $ cd spaceflights-mlflow
-$ python -m venv .venv && source .venv/bin/activate
-(.venv) $ pip install -r requirements.txt
+$ uv sync
 ```
 
 And then launch the UI locally from the root of your directory as follows:

@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import venv
 from pathlib import Path
 
@@ -115,7 +116,7 @@ def _setup_minimal_env(context):
                 "pip",
                 "install",
                 "-U",
-                "pip>=21.2",
+                "pip>=25.1",
             ],
             env=context.env,
         )
@@ -124,12 +125,14 @@ def _setup_minimal_env(context):
 
 
 def _install_project_requirements(context):
-    install_reqs = (
-        Path("kedro/templates/project/{{ cookiecutter.repo_name }}/requirements.txt")
-        .read_text(encoding="utf-8")
-        .splitlines()
+    pyproject = tomllib.loads(
+        Path(
+            "kedro/templates/project/{{ cookiecutter.repo_name }}/pyproject.toml"
+        ).read_text(encoding="utf-8")
     )
-    install_reqs = [req for req in install_reqs if "{" not in req and "#" not in req]
+    install_reqs = [
+        req for req in pyproject["project"]["dependencies"] if "{" not in req
+    ]
     install_reqs.append("kedro-datasets[pandas-csvdataset]")
     call([context.pip, "install", *install_reqs], env=context.env)
     return context

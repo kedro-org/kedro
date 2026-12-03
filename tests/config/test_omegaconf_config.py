@@ -17,6 +17,7 @@ from omegaconf.resolvers import oc
 from yaml.parser import ParserError
 
 from kedro.config import MissingConfigException, OmegaConfigLoader
+from kedro.config.omegaconf_config import _register_resolver
 
 _DEFAULT_RUN_ENV = "local"
 _BASE_ENV = "base"
@@ -709,7 +710,7 @@ class TestOmegaConfigLoader:
         conf = OmegaConfigLoader(
             tmp_path, base_env=_BASE_ENV, default_run_env=_DEFAULT_RUN_ENV
         )
-        OmegaConf.register_resolver("oc.env", oc.env)
+        _register_resolver("oc.env", oc.env)
         os.environ["TEST_USERNAME"] = "test_user"
         os.environ["TEST_KEY"] = "test_key"
         assert conf["credentials"]["user"]["name"] == "test_user"

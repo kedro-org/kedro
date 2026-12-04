@@ -67,7 +67,7 @@ This option is suitable if you primarily work **within the Databricks workspace*
 6. Run Kedro from a notebook. First, install the project dependencies:
 
 ```python
-%pip install -r ../requirements.txt
+%pip install -e ..
 ```
 
 Then load Kedro's IPython extension and initialise the project:
@@ -191,7 +191,7 @@ For full setup instructions, see the [plugin documentation.](https://kedro-datab
 Make sure Kedro and Kedro-Viz are installed in the same scope (notebook-scoped or cluster-scoped). For notebook-scoped installs:
 
 ```ipython
-%pip install -r ../requirements.txt
+%pip install -e ..
 %pip install kedro-viz
 ```
 

@@ -39,6 +39,23 @@ if TYPE_CHECKING:
 
     from kedro.validation.core import ValidatorSpec
 
+# Appended to the warning logged when a validator with `severity: warn` fails,
+# by mode. In that case the catalog passes on the data it was given rather than
+# what the validator returns for valid data, and the note says so, letting a
+# type error further down the pipeline be traced back to the warning. On save,
+# that unchanged data is what reaches storage.
+_WARN_SEVERITY_NOTES = {
+    "load": (
+        "Passing the data through unchanged because severity is 'warn': "
+        "changes the validator makes to valid data, such as type coercion, "
+        "are not applied."
+    ),
+    "save": (
+        "Saving the data unchanged because severity is 'warn': changes the "
+        "validator makes to valid data, such as type coercion, are not applied."
+    ),
+}
+
 
 class _LazyDataset:
     """
@@ -1335,7 +1352,7 @@ class DataCatalog(CatalogProtocol):
             if exc.validator is None:
                 exc.validator = spec.class_path
             if spec.severity == "warn":
-                self._logger.warning(str(exc))
+                self._logger.warning("%s\n%s", exc, _WARN_SEVERITY_NOTES[mode])
                 return data
             raise
         except Exception as exc:
@@ -1347,7 +1364,7 @@ class DataCatalog(CatalogProtocol):
             )
             wrapped.__cause__ = exc
             if spec.severity == "warn":
-                self._logger.warning(str(wrapped))
+                self._logger.warning("%s\n%s", wrapped, _WARN_SEVERITY_NOTES[mode])
                 return data
             raise wrapped from exc
 

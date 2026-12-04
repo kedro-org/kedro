@@ -41,12 +41,14 @@ Start with the [Kedro for LLMs cheatsheet](https://docs.kedro.org/en/stable/gett
 ## Configuration
 
 - [Configuration (Concepts)](https://docs.kedro.org/en/stable/configure/configuration_basics.md): Details Kedro project configuration using OmegaConfigLoader, sources, environments and loading
+- [Caching configuration (Concepts)](https://docs.kedro.org/en/stable/configure/caching_configuration.md): Explains how LazyOmegaConfigLoader caches configuration files and resolves them per run with different runtime parameters, for long-lived applications
 - [Parameters and credentials (Concepts)](https://docs.kedro.org/en/stable/configure/parameters_and_credentials.md): Explains how parameters and credentials work conceptually in Kedro projects
 - [Templating (Concepts)](https://docs.kedro.org/en/stable/configure/templating.md): Covers variable interpolation, globals, runtime parameters and resolvers for Kedro configuration
 - [Configuration (How-to Guides)](https://docs.kedro.org/en/stable/configure/how_to_configure_project.md): Configures projects for different scenarios including remote storage and runtime source changes
+- [Caching configuration (How-to Guides)](https://docs.kedro.org/en/stable/configure/how_to_cache_configuration.md): Enables LazyOmegaConfigLoader, preloads configuration and resolves it for each run, and inspects unresolved configuration
 - [Parameters and credentials (How-to Guides)](https://docs.kedro.org/en/stable/configure/how_to_use_parameters_and_credentials.md): Shows how to use parameters in pipelines, validate them and load credentials via code or environment variables
 - [Templating (How-to Guides)](https://docs.kedro.org/en/stable/configure/how_to_use_templating.md): Applies templating to parameters, catalog files and other configuration using OmegaConfigLoader
-- [Config loader migration](https://docs.kedro.org/en/stable/configure/config_loader_migration.md): Migrates deprecated ConfigLoader and TemplatedConfigLoader to the OmegaConfigLoader class
+- [Config loader migration](https://docs.kedro.org/en/stable/configure/config_loader_migration.md): Migrates deprecated ConfigLoader and TemplatedConfigLoader to the OmegaConfigLoader class, and OmegaConfigLoader to LazyOmegaConfigLoader
 
 ## Data Catalog
 
@@ -122,6 +124,7 @@ Start with the [Kedro for LLMs cheatsheet](https://docs.kedro.org/en/stable/gett
 - [`kedro.config`](https://docs.kedro.org/en/stable/api/config/kedro.config.md): `kedro.config` API reference
 - [AbstractConfigLoader](https://docs.kedro.org/en/stable/api/config/kedro.config.AbstractConfigLoader.md): `kedro.config.AbstractConfigLoader` API reference
 - [OmegaConfigLoader](https://docs.kedro.org/en/stable/api/config/kedro.config.OmegaConfigLoader.md): `kedro.config.OmegaConfigLoader` API reference
+- [LazyOmegaConfigLoader](https://docs.kedro.org/en/stable/api/config/kedro.config.LazyOmegaConfigLoader.md): `kedro.config.LazyOmegaConfigLoader` API reference
 - [MissingConfigException](https://docs.kedro.org/en/stable/api/config/kedro.config.MissingConfigException.md): `kedro.config.MissingConfigException` API reference
 - [`kedro.framework`](https://docs.kedro.org/en/stable/api/framework/kedro.framework.md): `kedro.framework` API reference
 - [CLI](https://docs.kedro.org/en/stable/api/framework/kedro.framework.cli.md): `kedro.framework.cli` API reference

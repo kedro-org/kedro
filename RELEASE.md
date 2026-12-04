@@ -2,6 +2,7 @@
 
 ## Major features and improvements
 
+- Added the experimental, opt-in `LazyOmegaConfigLoader`. It caches parsed configuration for repeated resolution with different runtime parameters. By default, the new loader resolves interpolations per environment; it also supports a `merged` scope. Use `preload()` to refresh the cache, `with_runtime_params()` to create a loader copy for each run, and `get_unresolved_config()` to inspect merged configuration without resolving its remaining interpolations. `OmegaConfigLoader` remains the default.
 - Add official support for Python 3.15.
 - Dropped support for Python 3.10 (EOL Oct 2026). Minimum supported version is now 3.11.
 - Made the project template and CLI error messages uv-first: `pyproject.toml` is now documented as the source of truth for dependencies.

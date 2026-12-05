@@ -1,3 +1,7 @@
+---
+description: "Runs Kedro on Databricks with Git folders, Databricks Connect, or the `kedro-databricks` plugin."
+---
+
 # Deploying Kedro on Databricks
 
 [Databricks](https://docs.databricks.com/) is a managed Spark platform that is commonly used to run large-scale data processing workloads in production. Kedro integrates naturally with Databricks. There is no single “correct” way to work with it, and the best setup depends on where your code lives and how you prefer to develop.
@@ -63,7 +67,7 @@ This option is suitable if you primarily work **within the Databricks workspace*
 6. Run Kedro from a notebook. First, install the project dependencies:
 
 ```python
-%pip install -r ../requirements.txt
+%pip install -e ..
 ```
 
 Then load Kedro's IPython extension and initialise the project:
@@ -187,7 +191,7 @@ For full setup instructions, see the [plugin documentation.](https://kedro-datab
 Make sure Kedro and Kedro-Viz are installed in the same scope (notebook-scoped or cluster-scoped). For notebook-scoped installs:
 
 ```ipython
-%pip install -r ../requirements.txt
+%pip install -e ..
 %pip install kedro-viz
 ```
 

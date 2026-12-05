@@ -1,3 +1,7 @@
+---
+description: "Deploys Kedro on a single production server using containers, packages, or the CLI."
+---
+
 # Single-machine deployment
 
 This topic explains how to deploy Kedro on a production server. You can use three alternative methods to deploy your Kedro pipelines:
@@ -120,8 +124,10 @@ conda install -c conda-forge kedro
 Install the project’s dependencies, by running the following in the project's root directory:
 
 ```console
-pip install -r requirements.txt
+uv sync
 ```
+
+(or `pip install -e .` if you use pip).
 
 After having installed your project on the remote server you can run the Kedro project as follows from the root of the project:
 

@@ -1,3 +1,7 @@
+---
+description: "Validates catalog entries using Pandera, custom validators and on-demand checks."
+---
+
 # Dataset validation
 
 Kedro can check the data behind a catalog entry every time it is loaded or saved. You declare a validator on the dataset in `catalog.yml`, and the `DataCatalog` enforces it wherever you use the catalog: in pipeline runs, in notebooks, in `kedro ipython`, and in CI. Invalid inputs are rejected before a node sees them, and invalid outputs are rejected before they reach storage.
@@ -84,6 +88,8 @@ For Pandera schemas, `options` takes the keyword arguments of Kedro's `PanderaVa
 !!! tip
 
     Adopting validation on an existing project? Start with `severity: warn`. Failures are logged instead of raised, so you can see what would break before you enforce anything.
+
+    When validation fails with `severity: warn`, the data is passed through unchanged, so your nodes get the same data they got before you added the validator. Changes the validator makes to valid data, such as the type coercion from Pandera's `coerce = True`, are not applied. A node's input types can then depend on whether the data passed, so don't rely on those changes in your nodes until you switch to `severity: error`.
 
 ## Switching validation off
 

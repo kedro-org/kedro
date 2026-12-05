@@ -12,7 +12,7 @@ from yaml.parser import ParserError
 from kedro import __version__ as kedro_version
 from kedro.config.abstract_config import AbstractConfigLoader
 from kedro.config.lazy_omegaconf_config import LazyOmegaConfigLoader
-from kedro.config.omegaconf_config import OmegaConfigLoader
+from kedro.config.omegaconf_config import OmegaConfigLoader, _register_resolver
 from kedro.framework.context.context import KedroContext
 from kedro.framework.project import (
     LOGGING,
@@ -1242,7 +1242,7 @@ class TestConfigLoadingLock:
                     raise RuntimeError("The second run never reached the lock.")
             return "paused"
 
-        OmegaConf.register_new_resolver("pause", pause, replace=True)
+        _register_resolver("pause", pause, replace=True)
         request.addfinalizer(lambda: OmegaConf.clear_resolver("pause"))
         project_pipelines = mocker.patch(
             "kedro.framework.session.service_session.pipelines"

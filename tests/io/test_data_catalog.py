@@ -486,7 +486,7 @@ class TestDataCatalog:
             )
             boats_ds = rebuilt.get("boats_csv")
             assert isinstance(boats_ds, CSVDataset)
-            assert str(tmp_path / "boats.csv") in str(boats_ds._filepath)
+            assert Path(str(boats_ds._filepath)) == tmp_path / "boats.csv"
             assert isinstance(rebuilt.get("anything_else"), CSVDataset)
 
         def test_to_config_omits_default_runtime_pattern(self, tmp_path):

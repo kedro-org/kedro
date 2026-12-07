@@ -20,7 +20,9 @@ from kedro.config import (
     LazyOmegaConfigLoader,
     MissingConfigException,
     OmegaConfigLoader,
+    omegaconf_config,
 )
+from kedro.config.omegaconf_config import _register_resolver
 from kedro.utils import KedroExperimentalWarning
 
 if TYPE_CHECKING:
@@ -95,7 +97,7 @@ class TestLazyOmegaConfigLoader:
     def test_constructor_does_not_replace_global_runtime_resolver(
         self, tmp_path: Path, mocker
     ) -> None:
-        register = mocker.spy(OmegaConf, "register_resolver")
+        register = mocker.spy(omegaconf_config, "_register_resolver")
         loader = _loader(
             tmp_path,
             custom_resolvers={
@@ -358,7 +360,7 @@ class TestLazyOmegaConfigLoader:
         def previous_resolver(variable: str) -> str:
             return "previous-value"
 
-        OmegaConf.register_resolver("oc.env", previous_resolver, replace=True)
+        _register_resolver("oc.env", previous_resolver, replace=True)
         registered_resolver = OmegaConf._get_resolver("oc.env")
         loader = _loader(
             tmp_path,
@@ -401,9 +403,7 @@ class TestLazyOmegaConfigLoader:
 
         try:
             if registered:
-                OmegaConf.register_resolver(
-                    "oc.env", lambda variable: "previous", replace=True
-                )
+                _register_resolver("oc.env", lambda variable: "previous", replace=True)
             else:
                 OmegaConf.clear_resolver("oc.env")
             previous_resolver = OmegaConf._get_resolver("oc.env")

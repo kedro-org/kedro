@@ -1,3 +1,7 @@
+---
+description: "Enables `LazyOmegaConfigLoader`, preloads configuration and resolves it for each run, and inspects unresolved configuration."
+---
+
 # How to cache configuration
 
 This guide shows how to cache configuration and resolve it with different runtime parameters using `LazyOmegaConfigLoader`. It assumes familiarity with [Kedro configuration](configuration_basics.md).

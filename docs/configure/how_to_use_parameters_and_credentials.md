@@ -1,3 +1,7 @@
+---
+description: "Shows how to use parameters in pipelines, validate them, and load credentials from code or environment variables."
+---
+
 # How to work with parameters and credentials
 
 This guide shows you how to work with parameters and credentials in your Kedro project.
@@ -126,6 +130,8 @@ kedro run --params=param_key1=value1,param_key2=2.0
 
 Values provided in the CLI take precedence and overwrite parameters specified in configuration files. By default, runtime parameters merge destructively, meaning that any configuration for that key **besides the runtime value** is discarded.
 [This section describes how to change the merging strategy](how_to_configure_project.md#how-to-change-the-merge-strategy-used-by-omegaconfigloader).
+
+`OmegaConfigLoader` performs this merge itself. `config_loader["parameters"]` returns the runtime parameters together with the values from your configuration files, including keys that are not defined in any file. The `runtime_params` resolver reads the same values.
 
 For example, if you have the following parameters in your `base` and `local` environments:
 
@@ -517,7 +523,7 @@ except MissingConfigException:
 
 ## How to load credentials through environment variables
 
-The [kedro.config.OmegaConfigLoader][] enables you to load credentials from environment variables. To achieve this you have to use the [kedro.config.OmegaConfigLoader][] and the `omegaconf` [`oc.env` resolver](https://omegaconf.readthedocs.io/en/2.3_branch/custom_resolvers.html#oc-env).
+The [kedro.config.OmegaConfigLoader][] enables you to load credentials from environment variables. To achieve this you have to use the [kedro.config.OmegaConfigLoader][] and the `omegaconf` [`oc.env` resolver](https://omegaconf.cli.dev/docs/reference/built-in-resolvers#ocenv).
 You can use the `oc.env` resolver to access credentials from environment variables in your `credentials.yml`:
 
 ```yaml

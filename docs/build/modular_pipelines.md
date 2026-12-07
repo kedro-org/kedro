@@ -1,3 +1,7 @@
+---
+description: "Creates pipelines with `kedro pipeline create`, structures pipeline code, and uses custom pipeline templates and pipeline-specific dependencies."
+---
+
 # Modular pipelines
 
 In most typical Kedro projects, a single (“main”) pipeline increases in complexity as the project evolves. To keep your project fit for purpose, we recommend you **separate your code into different pipelines (modules)** that are logically isolated and can be reused. Each pipeline should ideally be organised in its own folder, promoting copying and reuse within and between projects. In short: one pipeline, one folder.
@@ -136,8 +140,4 @@ Add [`_copy_without_render: ["templates"]`](https://cookiecutter.readthedocs.io/
 ## Providing pipeline specific dependencies
 
 - A pipeline **might** have external dependencies specified in a local `requirements.txt` file.
-- These dependencies need to be manually installed using `pip`:
-
-```bash
-pip install -r requirements.txt
-```
+- These dependencies need to be manually installed, for example with `uv pip install -r requirements.txt` or `pip install -r requirements.txt`. To manage them with the rest of your project, add them to the `dependencies` list in `pyproject.toml` instead.

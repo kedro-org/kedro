@@ -1,3 +1,7 @@
+---
+description: "Introduces basic Kedro elements including nodes, pipelines, the Data Catalog and project directory structure."
+---
+
 # Kedro concepts
 
 This page introduces the most basic elements of Kedro. You can find further information about these and more advanced Kedro concepts in the [Kedro glossary](../getting-started/glossary.md).
@@ -80,8 +84,7 @@ project-dir          # Parent directory of the template
 ├── tests            # Folder containing unit and integration tests
 ├── .gitignore       # Hidden file that prevents staging of unnecessary files to `git`
 ├── pyproject.toml   # Identifies the project root and contains configuration information
-├── README.md        # Project README
-├── requirements.txt # Project dependencies file
+└── README.md        # Project README
 ```
 
 ### Example Kedro project structure (no tools selected)
@@ -95,8 +98,7 @@ project-dir          # Parent directory of the template
 ├── src              # Project source code
 ├── .gitignore       # Hidden file that prevents staging of unnecessary files to `git`
 ├── pyproject.toml   # Identifies the project root and contains configuration information
-├── README.md        # Project README
-├── requirements.txt # Project dependencies file
+└── README.md        # Project README
 ```
 
 ### Tool selection and resulting structure

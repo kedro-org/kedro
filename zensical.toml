@@ -34,6 +34,7 @@ nav = [
       {"Installation" = "getting-started/install.md"},
       {"Kedro concepts" = "getting-started/kedro_concepts.md"},
       {"Cheatsheet" = "getting-started/cheatsheet.md"},
+      {"Kedro for LLMs" = "getting-started/kedro_for_llms.md"},
       {"FAQs" = "getting-started/faq.md"},
       {"Video course" = "getting-started/course.md"},
       {"Build a pipeline visually" = "getting-started/pipeline_builder.md"}
@@ -61,14 +62,16 @@ nav = [
     {"Configuration" = [
       {"Concepts" = [
         {"Configuration" = "configure/configuration_basics.md"},
+        {"Caching configuration" = "configure/caching_configuration.md"},
         {"Parameters and credentials" = "configure/parameters_and_credentials.md"},
-        {"Templating" = "configure/templating.md"}
+        {"Templating" = "configure/templating.md"},
       ]},
       {"How-to Guides" = [
         {"Configuration" = "configure/how_to_configure_project.md"},
+        {"Caching configuration" = "configure/how_to_cache_configuration.md"},
         {"Parameters and credentials" = "configure/how_to_use_parameters_and_credentials.md"},
         {"Templating" = "configure/how_to_use_templating.md"},
-        {"Config loader migration" = "configure/config_loader_migration.md"}
+        {"Config loader migration" = "configure/config_loader_migration.md"},
       ]}
     ]},
     {"Data Catalog" = [
@@ -152,6 +155,7 @@ nav = [
           {"Overview" = "api/config/kedro.config.md"},
           {"AbstractConfigLoader" = "api/config/kedro.config.AbstractConfigLoader.md"},
           {"OmegaConfigLoader" = "api/config/kedro.config.OmegaConfigLoader.md"},
+          {"LazyOmegaConfigLoader" = "api/config/kedro.config.LazyOmegaConfigLoader.md"},
           {"MissingConfigException" = "api/config/kedro.config.MissingConfigException.md"}
         ]},
         {"kedro.framework" = [
@@ -334,6 +338,9 @@ title = "Contents"
 generic = true
 
 [project.markdown_extensions.pymdownx.highlight]
+# Adds a `language-<lexer>` class to code blocks, so tools/emit_agent_markdown.py
+# can keep the language on the fenced code blocks in the Markdown copies.
+pygments_lang_class = true
 
 [project.markdown_extensions.pymdownx.superfences]
 

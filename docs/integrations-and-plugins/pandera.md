@@ -1,3 +1,7 @@
+---
+description: "Validates data schemas using Pandera with checks for pandas, PySpark, and Polars."
+---
+
 # How to validate data using Pandera in your Kedro workflow
 
 [Pandera](https://pandera.readthedocs.io/) is an open-source data validation library that enables schema validation with expressive and flexible checks. It supports pandas, PySpark, Polars, Dask, Modin, and other dataframe libraries. It helps ensure data quality by validating types, ranges, business rules, and statistical properties of your datasets.
@@ -21,17 +25,13 @@ To set yourself up, create a new Kedro project:
 kedro new --starter=spaceflights-pandas --name spaceflights-pandera
 ```
 
-Navigate to your project directory and add Pandera with pandas support to your `requirements.txt`:
+Navigate to your project directory and add Pandera with pandas support to your project dependencies:
 
 ```bash
-pandera[pandas]>=0.24
+uv add "pandera[pandas]>=0.24"
 ```
 
-Install the project dependencies:
-
-```bash
-uv pip install -r requirements.txt
-```
+If you use `pip`, add `pandera[pandas]>=0.24` to the `dependencies` list in `pyproject.toml` and run `pip install -e .`.
 
 ## Use cases
 

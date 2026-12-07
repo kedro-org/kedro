@@ -1,3 +1,7 @@
+---
+description: "Defines custom datasets for Apache Iceberg tables and inspects them interactively."
+---
+
 # Data versioning with Iceberg
 
 [Apache Iceberg](https://iceberg.apache.org/) is an open table format for analytic datasets.
@@ -16,19 +20,15 @@ You will need to create a `spaceflights-pandas` starter project which contains e
 kedro new --starter spaceflights-pandas --name kedro-iceberg
 ```
 
-To interact with Iceberg tables, you will also need the `pyiceberg` package installed. You can install it by adding the following line to your `requirements.txt`:
+To interact with Iceberg tables, you will also need the `pyiceberg` package installed. You can install it by adding it to your project dependencies:
 
 ```bash
-pyiceberg[pyarrow]~=0.8.0
+uv add "pyiceberg[pyarrow]~=0.8.0"
 ```
 
 Depending on your choice of storage, you may also need to install the optional dependencies. Consult [the installation guide for `PyIceberg`](https://py.iceberg.apache.org/#installation) to update the line above with the necessary optional dependencies.
 
-Now you can install the project requirements with the following command:
-
-```
-pip install -r requirements.txt
-```
+If you use `pip`, add `pyiceberg[pyarrow]~=0.8.0` to the `dependencies` list in `pyproject.toml` and run `pip install -e .`.
 
 ### Set up the Iceberg catalog
 

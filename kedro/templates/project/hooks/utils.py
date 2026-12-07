@@ -1,3 +1,4 @@
+import re
 import shutil
 from pathlib import Path
 
@@ -8,13 +9,9 @@ import tomllib
 current_dir = Path.cwd()
 
 # Requirements for linting tools
-lint_requirements = "ruff~=0.1.8\n"  # For requirements.txt
 lint_pyproject_requirements = ["tool.ruff", "tool.ruff.format", "tool.ruff.lint"]  # For pyproject.toml
 
 # Requirements and configurations for testing tools and coverage reporting
-test_requirements = (  # For requirements.txt
-    "pytest-cov>=3,<7\npytest-mock>=1.7.1, <2.0\npytest~=7.2"
-)
 test_pyproject_requirements = [  # For pyproject.toml
     "tool.pytest.ini_options",
     "tool.coverage.report",
@@ -28,7 +25,9 @@ dev_pyproject_requirements = [
     "project.optional-dependencies.dev",
 ]  # Current templates and older starter refs
 
-# Requirements for example pipelines
+# Packages only needed by the example pipelines
+example_pipeline_packages = ("seaborn", "scikit-learn")
+# Requirements for example pipelines, in the `requirements.txt` that third-party starters may ship
 example_pipeline_requirements = "seaborn~=0.12.1\nscikit-learn~=1.0\n"
 
 
@@ -128,6 +127,35 @@ def _migrate_dev_extra(file_path: Path) -> None:
         tomli_w.dump(data, file)
 
 
+def _remove_example_pipeline_dependencies(file_path: Path) -> None:
+    """Remove the example pipeline dependencies from ``[project].dependencies``.
+
+    Drops ``seaborn`` and ``scikit-learn`` and removes the extras from
+    ``kedro-datasets``, keeping its version specifier.
+
+    Args:
+        file_path (Path): The path to the ``pyproject.toml`` file.
+    """
+    with open(file_path, "rb") as file:
+        data = tomllib.load(file)
+    dependencies = data.get("project", {}).get("dependencies")
+    if dependencies is None:
+        return
+
+    kept = []
+    for requirement in dependencies:
+        name = re.split(r"[\s\[<>=~!;@(]", requirement.strip(), maxsplit=1)[0]
+        normalised = re.sub(r"[-_.]+", "-", name).lower()
+        if normalised in example_pipeline_packages:
+            continue
+        if normalised == "kedro-datasets":
+            requirement = re.sub(r"\[[^\]]*\]", "", requirement)
+        kept.append(requirement)
+    data["project"]["dependencies"] = kept
+    with open(file_path, "wb") as file:
+        tomli_w.dump(data, file)
+
+
 def _remove_dir(path: Path) -> None:
     """Remove a directory if it exists.
 
@@ -216,7 +244,8 @@ def setup_template_tools(
 
     Args:
         selected_tools_list (str): A string contains the selected tools.
-        requirements_file_path (Path): The path of the `requirements.txt` in the template.
+        requirements_file_path (Path): The path of a `requirements.txt` that a third-party
+            starter may ship. Only edited if it exists.
         pyproject_file_path (Path): The path of the `pyproject.toml` in the template
         python_package_name (str): The name of the python package.
         example_pipeline (str): 'True' if example pipeline was selected
@@ -246,6 +275,9 @@ def setup_template_tools(
 
     if "PySpark" in selected_tools_list and example_pipeline != "True":
         _remove_pyspark_starter_files(python_package_name)
-        # Remove requirements used by example pipelines
-        _remove_from_file(requirements_file_path, example_pipeline_requirements)
-        _remove_extras_from_kedro_datasets(requirements_file_path)
+        _remove_example_pipeline_dependencies(pyproject_file_path)
+        # Third-party starters may still ship a requirements.txt; the project template does not
+        if requirements_file_path.exists():
+            # Remove requirements used by example pipelines
+            _remove_from_file(requirements_file_path, example_pipeline_requirements)
+            _remove_extras_from_kedro_datasets(requirements_file_path)

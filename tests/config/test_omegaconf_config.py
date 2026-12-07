@@ -17,6 +17,7 @@ from omegaconf.resolvers import oc
 from yaml.parser import ParserError
 
 from kedro.config import MissingConfigException, OmegaConfigLoader
+from kedro.config.omegaconf_config import _register_resolver
 
 _DEFAULT_RUN_ENV = "local"
 _BASE_ENV = "base"
@@ -709,7 +710,7 @@ class TestOmegaConfigLoader:
         conf = OmegaConfigLoader(
             tmp_path, base_env=_BASE_ENV, default_run_env=_DEFAULT_RUN_ENV
         )
-        OmegaConf.register_resolver("oc.env", oc.env)
+        _register_resolver("oc.env", oc.env)
         os.environ["TEST_USERNAME"] = "test_user"
         os.environ["TEST_KEY"] = "test_key"
         assert conf["credentials"]["user"]["name"] == "test_user"
@@ -786,6 +787,31 @@ class TestOmegaConfigLoader:
         )
         params = conf["parameters"]
         assert params["interpolated_param"] == "dummy"
+
+    def test_runtime_params_are_merged_into_parameters_not_only_interpolated(
+        self, tmp_path
+    ):
+        """`KedroContext.params` relies on this: runtime params are returned
+        in `parameters`, override existing keys, and also feed `runtime_params:`."""
+        _write_yaml(
+            tmp_path / _BASE_ENV / "parameters.yml",
+            {
+                "customer_id": "yaml-001",
+                "report_label": "Report for ${runtime_params:customer_id}",
+            },
+        )
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env=_BASE_ENV,
+            runtime_params={"customer_id": "request-002", "runtime_only": "x"},
+        )
+
+        assert conf["parameters"] == {
+            "customer_id": "request-002",
+            "report_label": "Report for request-002",
+            "runtime_only": "x",
+        }
 
     @use_config_dir
     @use_credentials_env_variable_yml

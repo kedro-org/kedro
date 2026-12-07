@@ -1,3 +1,7 @@
+---
+description: "Explains how `LazyOmegaConfigLoader` caches configuration files and resolves them per run with different runtime parameters, for long-lived applications."
+---
+
 # Caching configuration
 
 Caching configuration separates reading files from resolving their values.

@@ -16,7 +16,7 @@ from omegaconf.errors import InterpolationResolutionError, UnsupportedInterpolat
 from omegaconf.resolvers import oc
 
 from kedro.config.abstract_config import AbstractConfigLoader, MissingConfigException
-from kedro.config.omegaconf_config import OmegaConfigLoader
+from kedro.config.omegaconf_config import OmegaConfigLoader, _register_resolver
 from kedro.utils import CLOUD_PROTOCOLS, HTTP_PROTOCOLS, _parse_filepath, experimental
 
 if TYPE_CHECKING:
@@ -665,18 +665,16 @@ class LazyOmegaConfigLoader(OmegaConfigLoader):
         previous_resolver = OmegaConf._get_resolver("oc.env")
         try:
             if resolver is None and allow_builtin:
-                OmegaConf.register_resolver("oc.env", oc.env, replace=True)
+                _register_resolver("oc.env", oc.env, replace=True)
             elif resolver is None:
                 OmegaConf.clear_resolver("oc.env")
             elif isinstance(resolver, tuple):
                 resolver_fn, resolver_kwargs = resolver
                 kwargs = dict(resolver_kwargs)
                 kwargs.pop("replace", None)
-                OmegaConf.register_resolver(
-                    "oc.env", resolver_fn, replace=True, **kwargs
-                )
+                _register_resolver("oc.env", resolver_fn, replace=True, **kwargs)
             else:
-                OmegaConf.register_resolver("oc.env", resolver, replace=True)
+                _register_resolver("oc.env", resolver, replace=True)
             yield
         finally:
             if previous_resolver is None:

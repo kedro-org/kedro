@@ -2,6 +2,16 @@
 
 ## Major features and improvements
 
+## Bug fixes and other changes
+
+## Documentation changes
+
+## Community contributions
+
+# Release 1.9.0
+
+## Major features and improvements
+
 - Added the experimental, opt-in `LazyOmegaConfigLoader`. It caches parsed configuration for repeated resolution with different runtime parameters. By default, the new loader resolves interpolations per environment; it also supports a `merged` scope. Use `preload()` to refresh the cache, `with_runtime_params()` to create a loader copy for each run, and `get_unresolved_config()` to inspect merged configuration without resolving its remaining interpolations. `OmegaConfigLoader` remains the default.
 - Add official support for Python 3.15.
 - Dropped support for Python 3.10 (EOL Oct 2026). Minimum supported version is now 3.11.
@@ -21,6 +31,7 @@
 
 ## Documentation changes
 
+- Fixed the Kedro-Viz banner link in the README.
 - Added a one-sentence `description:` to the frontmatter of every documentation page, so each page has its own meta description for search engines and AI agents.
 - Made the documentation easier for AI agents to use: added `llms.txt`, a "Kedro for LLMs" cheatsheet page, a Markdown copy of every page (append `.md` to a page URL), and an `llms-full.txt` bundle of the narrative documentation. The README, the docs home page, and every page's `<head>` point to them, and the docs build checks `llms.txt` against the site navigation.
 - Documented that `client_kwargs.endpoint_url` points `s3://` paths at any S3-compatible object store, not only MinIO.
@@ -31,11 +42,13 @@
 
 Many thanks to the following Kedroids for contributing PRs to this release:
 
+- [Deniz Erdogan](https://github.com/erdogan-deniz)
 - [anubhavlal07](https://github.com/anubhavlal07)
-- [ekanshbannsal](https://github.com/ekanshbannsal)
 - [goanpeca](https://github.com/goanpeca)
 - [Charan Rathore](https://github.com/charan-rathore)
 - [Huzaifa Farooq](https://github.com/SparkDrago05)
+- [socrabs151](https://github.com/socrabs151)
+- [ekanshbannsal](https://github.com/ekanshbannsal)
 
 # Release 1.8.0
 

@@ -30,13 +30,15 @@ class _ToolConfig(NamedTuple):
     This stores:
     - the builder function (`func`) that constructs a tool object
     - the Kedro inputs (`inputs`) required by that builder
+    - the mapping of builder argument names to those inputs (`arguments`)
     """
 
     func: Callable[..., object]
     inputs: Sequence[str]
+    arguments: dict[str, str]
 
 
-def tool(func: Callable[..., T], *inputs: str) -> _ToolConfig:
+def tool(func: Callable[..., T], *inputs: str, **named_inputs: str) -> _ToolConfig:
     """
     Create a `_ToolConfig` definition for a tool builder.
 
@@ -45,12 +47,54 @@ def tool(func: Callable[..., T], *inputs: str) -> _ToolConfig:
             Its name will *not* define the tool name; the name is derived from
             the returned object when the tool is instantiated.
         *inputs: Kedro dataset names (including params:* entries) required by `func`.
+            Each one is passed to `func` as the keyword argument named after
+            the input without the `params:` prefix, so `"params:max_matches"`
+            is passed as `max_matches`.
+        **named_inputs: Kedro dataset names keyed by the `func` argument they
+            are passed to, for inputs whose name is not a valid argument name,
+            such as `top_k="params:retrieval.top_k"` or `docs="rag.docs"`.
 
     Returns:
         A configuration object used by ``llm_context_node`` to construct tools
         at execution time
+
+    Raises:
+        ValueError: If a positional input is not a valid argument name once
+            `params:` is removed, or if two inputs are passed to the same
+            argument.
+
+    Example:
+    ```python
+    tool(build_lookup_docs, "docs", max_matches="params:retrieval.max_matches")
+    ```
     """
-    return _ToolConfig(func=func, inputs=list(inputs))
+    func_name = getattr(func, "__name__", repr(func))
+    arguments: dict[str, str] = {}
+    for inp in inputs:
+        arg = inp.removeprefix("params:")
+        if not arg.isidentifier():
+            raise ValueError(
+                f"Tool input '{inp}' of '{func_name}' is not a valid argument "
+                f"name. Pass it as a keyword argument naming the builder "
+                f"argument instead, for example "
+                f"tool({func_name}, <argument>='{inp}')."
+            )
+        if arg in arguments and arguments[arg] != inp:
+            raise ValueError(
+                f"Tool inputs '{arguments[arg]}' and '{inp}' of '{func_name}' "
+                f"are both passed to the argument '{arg}'."
+            )
+        arguments[arg] = inp
+    for arg, inp in named_inputs.items():
+        if arg in arguments:
+            raise ValueError(
+                f"Tool inputs '{arguments[arg]}' and '{inp}' of '{func_name}' "
+                f"are both passed to the argument '{arg}'."
+            )
+        arguments[arg] = inp
+    return _ToolConfig(
+        func=func, inputs=[*inputs, *named_inputs.values()], arguments=arguments
+    )
 
 
 @dataclass
@@ -167,10 +211,9 @@ class LLMContextNode(Node):
             inputs[p] = p
 
         # Add tool inputs (datasets + params)
-        if tools:
-            for t in tools:
-                for inp in t.inputs:
-                    inputs[inp] = inp
+        for t in tools or []:
+            for inp in t.arguments.values():
+                inputs[inp] = inp
 
         def construct_context(llm: object, **kwargs: dict[str, Any]) -> LLMContext:
             """Node execution function.
@@ -183,13 +226,10 @@ class LLMContextNode(Node):
 
             # Build tools
             built_tools = {}
-            if tools:
-                for t in tools:
-                    tool_inputs = {
-                        inp.replace("params:", ""): kwargs[inp] for inp in t.inputs
-                    }
-                    built_tool = t.func(**tool_inputs)
-                    built_tools[_get_tool_name(built_tool)] = built_tool
+            for t in tools or []:
+                tool_inputs = {arg: kwargs[inp] for arg, inp in t.arguments.items()}
+                built_tool = t.func(**tool_inputs)
+                built_tools[_get_tool_name(built_tool)] = built_tool
 
             return LLMContext(
                 context_id=name or f"llm_context_node__{_normalize_outputs(outputs)}",

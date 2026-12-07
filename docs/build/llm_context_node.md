@@ -164,6 +164,18 @@ llm_context_node(
 )
 ```
 
+Each positional tool input is passed to the builder as a keyword argument named after the input, without the `params:` prefix.
+For example, `"params:max_matches"` is passed as `max_matches`.
+
+When the input name is not a valid argument name, such as a nested parameter or a namespaced dataset,
+pass it as a keyword argument that names the builder argument:
+
+```python
+tool(build_lookup_docs, docs="rag.docs", max_matches="params:retrieval.max_matches")
+```
+
+A positional input that is not a valid argument name raises a `ValueError` when the tool is declared.
+
 Tool instantiation is intentionally lightweight and deterministic.
 All declared tool inputs are validated and loaded by Kedro before execution.
 Tool objects are instantiated at node runtime and tool names are automatically

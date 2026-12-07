@@ -1,5 +1,6 @@
 import pytest
 
+from kedro.pipeline import pipeline
 from kedro.pipeline.llm_context import (
     LLMContext,
     LLMContextNode,
@@ -222,3 +223,96 @@ def test_llm_context_node_sets_namespace():
     )
 
     assert node_obj.namespace == "llm_nodes"
+
+
+def build_search_tool(docs, top_k):
+    """Tool builder taking a document store and a nested parameter."""
+    return DummyTool(docs[:top_k])
+
+
+def test_tool_named_inputs_map_to_builder_arguments():
+    """Keyword inputs pass dotted dataset and parameter names to the named argument."""
+    cfg = tool(build_search_tool, docs="rag.docs", top_k="params:retrieval.top_k")
+    node_obj = llm_context_node(outputs="context", llm="llm", prompts=[], tools=[cfg])
+
+    assert cfg.inputs == ["rag.docs", "params:retrieval.top_k"]
+    assert set(node_obj.inputs) == {"llm", "rag.docs", "params:retrieval.top_k"}
+
+    context = node_obj.func(
+        llm="dummy_llm",
+        **{"rag.docs": ["a", "b", "c"], "params:retrieval.top_k": 2},
+    )
+
+    assert context.tools["DummyTool"].value == ["a", "b"]
+
+
+def test_tool_positional_and_named_inputs_can_be_combined():
+    """Positional inputs keep their implicit names next to keyword inputs."""
+    node_obj = llm_context_node(
+        outputs="context",
+        llm="llm",
+        prompts=[],
+        tools=[tool(build_search_tool, "docs", top_k="params:retrieval.top_k")],
+    )
+
+    context = node_obj.func(
+        llm="dummy_llm", docs=["a", "b", "c"], **{"params:retrieval.top_k": 1}
+    )
+
+    assert context.tools["DummyTool"].value == ["a"]
+
+
+@pytest.mark.parametrize("dotted_input", ["params:retrieval.top_k", "rag.docs"])
+def test_tool_positional_input_that_is_not_an_argument_name_raises(dotted_input):
+    """A positional input with a dot fails early and points to the keyword form."""
+    with pytest.raises(ValueError, match=r"not a valid argument name.*keyword"):
+        tool(build_search_tool, dotted_input)
+
+
+@pytest.mark.parametrize(
+    "inputs, named_inputs",
+    [
+        (("params:top_k", "top_k"), {}),
+        (("params:top_k",), {"top_k": "params:retrieval.top_k"}),
+    ],
+)
+def test_tool_inputs_passed_to_the_same_argument_raise(inputs, named_inputs):
+    """Two inputs passed to the same builder argument are rejected."""
+    with pytest.raises(ValueError, match=r"both passed to the argument 'top_k'"):
+        tool(build_search_tool, *inputs, **named_inputs)
+
+
+def test_llm_context_node_runs_in_namespaced_pipeline():
+    """Tool inputs still reach the builder after a pipeline namespace renames them."""
+    namespaced = pipeline(
+        [
+            llm_context_node(
+                outputs="context",
+                llm="llm",
+                prompts=["prompt"],
+                tools=[tool(build_search_tool, "docs", top_k="params:retrieval.top_k")],
+            )
+        ],
+        namespace="agent",
+    )
+    node_obj = namespaced.nodes[0]
+
+    assert set(node_obj.inputs) == {
+        "agent.llm",
+        "agent.prompt",
+        "agent.docs",
+        "params:agent.retrieval.top_k",
+    }
+
+    context = node_obj.run(
+        {
+            "agent.llm": "dummy_llm",
+            "agent.prompt": "hello",
+            "agent.docs": ["a", "b", "c"],
+            "params:agent.retrieval.top_k": 2,
+        }
+    )["agent.context"]
+
+    assert context.llm == "dummy_llm"
+    assert context.prompts == {"prompt": "hello"}
+    assert context.tools["DummyTool"].value == ["a", "b"]

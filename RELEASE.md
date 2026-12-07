@@ -13,6 +13,7 @@
 
 - Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
 - Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
+- Fixed `DataCatalog.to_config()` dropping dataset factory patterns, so a catalog rebuilt with `DataCatalog.from_config(*catalog.to_config())` resolves the same datasets as the original.
 - Changed newly generated projects to use [PEP 735](https://peps.python.org/pep-0735/) dependency groups for development tools. Install them with `uv sync` or `pip install . --group dev` (pip 25.1 or newer) instead of `pip install ".[dev]"`, which no longer installs the development tools in new projects. Existing projects are not migrated.
 - Fixed `%load_node` reading the node's source file with the platform encoding. It now reads it as UTF-8, or the encoding declared in the file (PEP 263).
 - Fixed the `OmegaConfigLoader` deprecation warnings with `omegaconf` 2.4: resolvers are now registered with `OmegaConf.register_resolver()` on `omegaconf` 2.4 and later, and with `OmegaConf.register_new_resolver()` on earlier versions.
@@ -31,6 +32,7 @@
 Many thanks to the following Kedroids for contributing PRs to this release:
 
 - [anubhavlal07](https://github.com/anubhavlal07)
+- [ekanshbannsal](https://github.com/ekanshbannsal)
 - [goanpeca](https://github.com/goanpeca)
 - [Charan Rathore](https://github.com/charan-rathore)
 - [Huzaifa Farooq](https://github.com/SparkDrago05)

@@ -30,21 +30,19 @@ You will need the following:
 - A Kedro project with a pipeline that calls an LLM. The examples build the LLM input with an [LLM context node](../build/llm_context_node.md).
 - A Langfuse or Opik account, and its API keys.
 - An OpenAI API key, for the LLM under test and the LLM judge.
-- `kedro-datasets` with the extra for your platform:
+- `kedro-datasets` 9.5.0 or later, with the extra for your platform:
 
 === "Langfuse"
 
     ```bash
-    pip install "kedro-datasets[langfuse,langchain-chatopenaidataset]"
+    pip install "kedro-datasets[langfuse,langchain-chatopenaidataset]>=9.5.0"
     ```
 
 === "Opik"
 
     ```bash
-    pip install "kedro-datasets[opik,langchain-chatopenaidataset]"
+    pip install "kedro-datasets[opik,langchain-chatopenaidataset]>=9.5.0"
     ```
-
-<!-- TODO: verify — minimum kedro-datasets version. `langfuse.EvaluationDataset` was renamed from `LangfuseEvaluationDataset` in 9.4.0 and `opik.EvaluationDataset` first appears in that release; the example pins `~=9.5.0`. -->
 
 ## How the pieces fit together
 
@@ -247,7 +245,6 @@ Replace `run_intent_agent` with the call to your own LLM or agent. It receives t
     from langchain_core.prompts import ChatPromptTemplate
     from langchain_openai import ChatOpenAI
     from langfuse import Evaluation, Langfuse
-    from langfuse._client.datasets import DatasetClient
     from pydantic import BaseModel, Field
 
 
@@ -307,7 +304,7 @@ Replace `run_intent_agent` with the call to your own LLM or agent. It receives t
 
 
     def run_experiment(
-        intent_evaluation_data: DatasetClient,
+        intent_evaluation_data: Any,  # a Langfuse DatasetClient
         intent_agent_task: Callable,
         intent_accuracy_evaluator: Callable,
         reason_judge_evaluator: Callable,
@@ -321,8 +318,6 @@ Replace `run_intent_agent` with the call to your own LLM or agent. It receives t
             metadata={"prompt_version": intent_prompt_version, "model_name": model_name},
         )
     ```
-
-    <!-- TODO: verify — the example imports `DatasetClient` from the private module `langfuse._client.datasets`. Check whether Langfuse exports it publicly; if not, drop the type hint. -->
 
 === "Opik"
 
@@ -411,8 +406,6 @@ Replace `run_intent_agent` with the call to your own LLM or agent. It receives t
             experiment_config={"prompt_version": intent_prompt_version, "model_name": model_name},
         )
     ```
-
-    <!-- TODO: verify — `ScoreResult` has no public re-export in Opik (comment in the example); confirm the import path against the Opik version pinned by the `opik` extra. -->
 
 The evaluators in the Kedro Academy example also catch judge failures, so one failed judge call does not stop the whole experiment.
 
@@ -510,7 +503,5 @@ The Kedro Academy example does this with [runtime parameters](../configure/how_t
 - [`kedro-agentic-workflows`](https://github.com/kedro-org/kedro-academy/tree/main/kedro-agentic-workflows): the full example, with agents, tracing, prompt versioning, and notebooks for both platforms.
 - [LLM context nodes](../build/llm_context_node.md)
 - [Langfuse experiments documentation](https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk)
-- [Opik evaluation documentation](https://www.comet.com/docs/opik/evaluation/evaluate_your_llm)
-- [`kedro-datasets` API reference](https://docs.kedro.org/projects/kedro-datasets/en/latest/)
-
-<!-- TODO: verify — the Langfuse and Opik documentation URLs above; link the `kedro_datasets_experimental.langfuse` and `.opik` API pages directly once their URLs are confirmed. -->
+- [Opik evaluation documentation](https://www.comet.com/docs/opik/evaluation/advanced/evaluate_your_llm)
+- `kedro-datasets` API reference: [`langfuse.EvaluationDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets_experimental/langfuse.EvaluationDataset/), [`langfuse.PromptDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets_experimental/langfuse.PromptDataset/), [`langfuse.TraceDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets_experimental/langfuse.TraceDataset/), [`opik.EvaluationDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets_experimental/opik.EvaluationDataset/), [`opik.PromptDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets_experimental/opik.PromptDataset/), and [`opik.TraceDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets_experimental/opik.TraceDataset/)

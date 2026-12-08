@@ -6,6 +6,8 @@
 
 ## Documentation changes
 
+- Added a page on evaluating LLM pipelines with the experimental Langfuse and Opik datasets from `kedro-datasets`.
+
 ## Community contributions
 
 # Release 1.9.0

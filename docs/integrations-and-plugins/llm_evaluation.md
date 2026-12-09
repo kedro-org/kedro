@@ -2,15 +2,7 @@
 description: "Runs LLM evaluation experiments in Kedro pipelines with the experimental Langfuse and Opik datasets."
 ---
 
-<!-- vale Kedro.headings = NO -->
-
-<!-- vale Kedro.toowordy = NO -->
-
 # How to evaluate LLM pipelines with Langfuse and Opik
-
-<!-- vale Kedro.toowordy = YES -->
-
-<!-- vale Kedro.headings = YES -->
 
 [Langfuse](https://langfuse.com/) and [Opik](https://www.comet.com/docs/opik/) are open-source platforms for tracing, prompt management, and evaluation of LLM applications.
 `kedro-datasets` includes experimental datasets for both, so you can declare evaluation items, judge prompts, and tracing clients in the Data Catalog and run experiments as a Kedro pipeline.

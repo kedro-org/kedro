@@ -216,6 +216,15 @@ Then add the evaluation entries to the catalog of each platform's environment.
 
 The pipeline also needs the LLM and prompt under test, `llm` and `intent_prompt` in these examples. Declare them as you would for any LLM context node.
 
+Declare the LLM context node's output as a `MemoryDataset` with `copy_mode: assign`. By default, `MemoryDataset` deep-copies the data it stores, and the LLM client inside the `LLMContext` can't be deep-copied.
+
+```yaml
+# conf/base/catalog.yml
+intent_detection_context:
+  type: MemoryDataset
+  copy_mode: assign
+```
+
 Add the two values that name each experiment to `conf/base/parameters.yml`:
 
 ```yaml
@@ -469,7 +478,26 @@ def create_pipeline(**kwargs) -> Pipeline:
     )
 ```
 
-If you register both pipelines in the same project, give their nodes different names, for example with an `opik_` prefix.
+If you register both pipelines in the same project, keep them out of the `__default__` pipeline. They declare the same dataset names, so Kedro can't combine them into one pipeline.
+
+Leave them out by name rather than looking up the other pipelines with `pipelines["<name>"]`. When you run `kedro run --pipelines <name>`, `find_pipelines()` returns the requested pipeline and no others, so a lookup by any other name raises a `KeyError`.
+
+```python
+# src/<package_name>/pipeline_registry.py
+from kedro.framework.project import find_pipelines
+from kedro.pipeline import Pipeline
+
+EVALUATION_PIPELINES = {"intent_detection_evaluation", "intent_detection_evaluation_opik"}
+
+
+def register_pipelines() -> dict[str, Pipeline]:
+    pipelines = find_pipelines()
+    pipelines["__default__"] = sum(
+        (p for name, p in pipelines.items() if name not in EVALUATION_PIPELINES),
+        start=Pipeline([]),
+    )
+    return pipelines
+```
 
 ## Run the evaluation
 

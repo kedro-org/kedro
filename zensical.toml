@@ -227,6 +227,7 @@ nav = [
       ]},
       {"PySpark" = "integrations-and-plugins/pyspark_integration.md"},
       {"MLflow" = "integrations-and-plugins/mlflow.md"},
+      {"LLM evaluation with Langfuse and Opik" = "integrations-and-plugins/llm_evaluation.md"},
       {"DVC" = "integrations-and-plugins/dvc.md"},
       {"Delta Lake" = "integrations-and-plugins/deltalake_versioning.md"},
       {"Iceberg" = "integrations-and-plugins/iceberg_versioning.md"},

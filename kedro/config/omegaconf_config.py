@@ -11,6 +11,7 @@ import re
 import typing
 from collections.abc import Callable, Iterable, KeysView
 from enum import Enum, auto
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,6 @@ from omegaconf.resolvers import oc
 from yaml.parser import ParserError
 from yaml.scanner import ScannerError
 
-from kedro import __version__
 from kedro.config.abstract_config import AbstractConfigLoader, MissingConfigException
 from kedro.utils import CLOUD_PROTOCOLS, HTTP_PROTOCOLS, _parse_filepath
 
@@ -617,7 +617,9 @@ class OmegaConfigLoader(AbstractConfigLoader):
             fs_args: dict[str, Any] = {}
             if protocol in _S3_PROTOCOLS:
                 # Identify Kedro in the S3 user agent, appended not replaced.
-                fs_args["config_kwargs"] = {"user_agent_extra": f"kedro/{__version__}"}
+                fs_args["config_kwargs"] = {
+                    "user_agent_extra": f"kedro/{metadata.version('kedro')}"
+                }
             return fsspec.filesystem(protocol=protocol, **fs_args), protocol
         else:
             # Default to local filesystem

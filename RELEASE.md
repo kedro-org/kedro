@@ -4,6 +4,8 @@
 
 ## Bug fixes and other changes
 
+- Added `kedro/<version>` to the S3 user agent when `OmegaConfigLoader` reads configuration from `s3://`, so requests can be attributed in storage access logs.
+
 ## Documentation changes
 
 ## Community contributions

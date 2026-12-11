@@ -11,6 +11,7 @@ import re
 import typing
 from collections.abc import Callable, Iterable, KeysView
 from enum import Enum, auto
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +54,8 @@ _RUNTIME_PARAMS_MARKER = "runtime_params:"
 # "dataset.type" from `${runtime_params:dataset.type}` or
 # `${runtime_params:dataset.type, 'MemoryDataset'}`.
 _RUNTIME_PARAMS_VARIABLE_RE = re.compile(r"\$\{runtime_params:\s*([^,}]+)")
+# S3-compatible protocols whose filesystem accepts a botocore client config.
+_S3_PROTOCOLS = ("s3", "s3a", "s3n")
 
 
 class MergeStrategies(Enum):
@@ -611,7 +614,13 @@ class OmegaConfigLoader(AbstractConfigLoader):
         # Create and return the appropriate filesystem
         if protocol in HTTP_PROTOCOLS or protocol in CLOUD_PROTOCOLS:
             # For HTTP and cloud storage protocols, create the appropriate filesystem
-            return fsspec.filesystem(protocol=protocol), protocol
+            fs_args: dict[str, Any] = {}
+            if protocol in _S3_PROTOCOLS:
+                # Identify Kedro in the S3 user agent, appended not replaced.
+                fs_args["config_kwargs"] = {
+                    "user_agent_extra": f"kedro/{metadata.version('kedro')}"
+                }
+            return fsspec.filesystem(protocol=protocol, **fs_args), protocol
         else:
             # Default to local filesystem
             return fsspec.filesystem(protocol="file", fo=conf_source), "file"

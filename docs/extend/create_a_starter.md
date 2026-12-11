@@ -1,3 +1,7 @@
+---
+description: "Creates custom Kedro starters using cookiecutter with project variables and aliases."
+---
+
 # Create a Kedro starter
 
 Kedro starters are a useful way to create a new project that contains code to run as-is, or to adapt and extend.
@@ -74,7 +78,6 @@ Here is the layout of the project as a Cookiecutter template:
 ├── notebooks                    # Project related Jupyter notebooks (can be used for experimental code before moving the code to src)
 ├── pyproject.toml               #
 ├── README.md                    # Project README
-├── requirements.txt
 └── src                          # Project source code
     └── {{ cookiecutter.python_package }}
        ├── __init.py__

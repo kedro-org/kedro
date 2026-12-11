@@ -1,3 +1,7 @@
+---
+description: "Applies templating to parameters, catalog files and other configuration using OmegaConfigLoader."
+---
+
 # How to work with templating
 
 This guide shows you how to work with templating in your Kedro project.
@@ -14,7 +18,7 @@ This guide shows you how to work with templating in your Kedro project.
 
 ## How to template parameters
 
-Templating, or [variable interpolation](https://omegaconf.readthedocs.io/en/2.3_branch/usage.html#variable-interpolation) as `OmegaConf` calls it, works out of the box for parameters. The template values must be within the parameter files, or the name of the file that contains them must follow the same config pattern specified for parameters.
+Templating, or [variable interpolation](https://omegaconf.cli.dev/docs/concepts/interpolation) as `OmegaConf` calls it, works out of the box for parameters. The template values must be within the parameter files, or the name of the file that contains them must follow the same config pattern specified for parameters.
 By default, the config pattern for parameters is: `["parameters*", "parameters*/**", "**/parameters*"]`.
 Suppose you have one parameters file called `parameters.yml` containing parameters with `omegaconf` placeholders like this:
 
@@ -198,7 +202,7 @@ If the `random` parameter is not passed through the CLI `--params` option with `
 ## How to use resolvers in the `OmegaConfigLoader`
 
 Instead of hard-coding values in your configuration files, you can also dynamically compute them using [`OmegaConf`'s
-resolvers functionality](https://omegaconf.readthedocs.io/en/2.3_branch/custom_resolvers.html#resolvers). You use resolvers to define custom
+resolvers functionality](https://omegaconf.cli.dev/docs/concepts/resolvers). You use resolvers to define custom
 logic to calculate values of parameters or catalog entries, or inject these values from elsewhere. To use this feature with Kedro, pass a
 `dict` of custom resolvers to `OmegaConfigLoader` through `CONFIG_LOADER_ARGS` in your project's `src/<package_name>/settings.py`.
 The example below illustrates this:
@@ -221,9 +225,9 @@ CONFIG_LOADER_ARGS = {
 }
 ```
 
-These custom resolvers are then registered using `OmegaConf.register_new_resolver()` internally and can be used in any of the
+These custom resolvers are then registered using `OmegaConf.register_resolver()` internally and can be used in any of the
 configuration files in your project. To pass keyword arguments such as `use_cache` or `replace` on to
-[`OmegaConf.register_new_resolver()`](https://omegaconf.readthedocs.io/en/2.3_branch/custom_resolvers.html#custom-resolvers), give the
+[`OmegaConf.register_resolver()`](https://omegaconf.cli.dev/docs/guides/custom-resolvers), give the
 resolver as a `(callable, kwargs)` tuple instead of a plain callable:
 
 ```python
@@ -273,8 +277,8 @@ my_polars_dataset:
     try_parse_dates: true
 ```
 
-`OmegaConf` also comes with some [built-in resolvers](https://omegaconf.readthedocs.io/en/latest/custom_resolvers.html#built-in-resolvers)
-that you can use with the `OmegaConfigLoader` in Kedro. All built-in resolvers except for [`oc.env`](https://omegaconf.readthedocs.io/en/latest/custom_resolvers.html#oc-env)
+`OmegaConf` also comes with some [built-in resolvers](https://omegaconf.cli.dev/docs/reference/built-in-resolvers)
+that you can use with the `OmegaConfigLoader` in Kedro. All built-in resolvers except for [`oc.env`](https://omegaconf.cli.dev/docs/reference/built-in-resolvers#ocenv)
 are enabled by default. `oc.env` is enabled solely for loading credentials. You can also turn this on for all configurations through your project's `src/<package_name>/settings.py` in a similar way:
 
 !!! note

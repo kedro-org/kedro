@@ -1,3 +1,7 @@
+---
+description: "Uses Delta tables in Kedro catalogs with interactive inspection and Spark integration."
+---
+
 # Data versioning with Delta Lake
 
 [Delta Lake](https://delta.io/) is an open-source storage layer that brings reliability to data lakes by adding a transactional storage layer on top of the data stored in cloud storage. It allows for ACID transactions, data versioning, and rollback capabilities. Delta table is the default table format in Databricks, and it can be used outside of it as well. It is typically used for data lakes, where data is ingested either incrementally or in batch.
@@ -12,17 +16,13 @@ In this example, you will use the `spaceflights-pandas` starter project which ha
 kedro new --starter spaceflights-pandas
 ```
 
-Kedro offers various connectors in the `kedro-datasets` package to interact with Delta tables: [`pandas.DeltaTableDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/pandas.DeltaTableDataset/), [`spark.DeltaTableDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/spark.DeltaTableDataset/), [`spark.SparkDatasetV2`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/spark.SparkDatasetV2/),[`databricks.ManagedTableDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/databricks.ManagedTableDataset/), and [`ibis.FileDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/ibis.FileDataset/) support the delta table format. In this tutorial, we will use the `pandas.DeltaTableDataset` connector to interact with Delta tables using Pandas DataFrames. To install `kedro-datasets` along with dependencies required for Delta Lake, add the following line to your `requirements.txt`:
+Kedro offers various connectors in the `kedro-datasets` package to interact with Delta tables: [`pandas.DeltaTableDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/pandas.DeltaTableDataset/), [`spark.DeltaTableDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/spark.DeltaTableDataset/), [`spark.SparkDatasetV2`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/spark.SparkDatasetV2/),[`databricks.ManagedTableDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/databricks.ManagedTableDataset/), and [`ibis.FileDataset`](https://docs.kedro.org/projects/kedro-datasets/en/stable/api/kedro_datasets/ibis.FileDataset/) support the delta table format. In this tutorial, we will use the `pandas.DeltaTableDataset` connector to interact with Delta tables using Pandas DataFrames. To install `kedro-datasets` along with dependencies required for Delta Lake, add it to your project dependencies:
 
 ```bash
-kedro-datasets[pandas-deltatabledataset]
+uv add "kedro-datasets[pandas-deltatabledataset]"
 ```
 
-Now, you can install the project dependencies by running:
-
-```bash
-pip install -r requirements.txt
-```
+If you use `pip`, add `kedro-datasets[pandas-deltatabledataset]` to the `dependencies` list in `pyproject.toml` and run `pip install -e .`.
 
 ## Using Delta tables in catalog
 

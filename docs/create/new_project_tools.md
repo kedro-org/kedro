@@ -1,3 +1,7 @@
+---
+description: "Customises new projects by specifying tools through CLI inputs or YAML configuration."
+---
+
 # Tools to customise a new Kedro project
 
 There are several ways to customise your new project with the tools and example code:
@@ -171,11 +175,15 @@ The available tools include: [linting](#linting), [testing](#testing), [custom l
 
 ### Linting
 
-The Kedro linting tool introduces [`ruff`](https://docs.astral.sh/ruff/) as dependency in your new project's requirements. After project creation, make sure these are installed by running the following command from the project root:
+The Kedro linting tool adds [`ruff`](https://docs.astral.sh/ruff/) to the `dev` dependency group in your new project's `pyproject.toml`. After project creation, install the project and its development tools from the project root:
 
 ```bash
-uv pip install -r requirements.txt
+uv sync
 ```
+
+!!! note
+
+    To install with pip instead, run `pip install . --group dev`. This requires pip 25.1 or newer.
 
 The linting tool will configure `ruff` with the following settings by default:
 
@@ -207,11 +215,15 @@ Though it has no impact on how your code works, linting is important for code qu
 
 ### Testing
 
-This tool introduces the `tests` directory to the new project's structure, containing the file `test_run.py` with an example unit test. [`Pytest`](https://docs.pytest.org/en/7.4.x/) is added as a dependency in your new project's requirements. After project creation, make sure it is installed by running the following command from your project root:
+This tool introduces the `tests` directory to the new project's structure, containing the file `test_run.py` with an example unit test. [`Pytest`](https://docs.pytest.org/en/7.4.x/) is added to the `dev` dependency group in `pyproject.toml`. After project creation, install the project and its development tools from the project root:
 
 ```bash
-uv pip install -r requirements.txt
+uv sync
 ```
+
+!!! note
+
+    To install with pip instead, run `pip install . --group dev`. This requires pip 25.1 or newer.
 
 The tool leverages `pytest` with the following configuration:
 
@@ -264,7 +276,7 @@ You can learn more about Kedro's recommended [project directory structure](https
 
 ### PySpark
 
-The `PySpark` tool modifies the project's `requirements.txt` to include PySpark dependencies and adjusts the project setup for Spark jobs. This enables you to process datasets using Apache Spark for scalable data processing.
+The `PySpark` tool adds PySpark to the project's `pyproject.toml` and adjusts the project setup for Spark jobs. This enables you to process datasets using Apache Spark for scalable data processing.
 PySpark aligns with Kedro's scalability principle because it provides data processing capabilities for large datasets.
 See the [PySpark integration documentation](https://docs.kedro.org/en/stable/integrations-and-plugins/pyspark_integration/) for more information on setup and usage.
 

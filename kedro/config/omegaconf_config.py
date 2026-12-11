@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import fsspec
+import omegaconf
 from omegaconf import DictConfig, OmegaConf
 from omegaconf.errors import InterpolationResolutionError, UnsupportedInterpolationType
 from omegaconf.resolvers import oc
@@ -28,6 +29,23 @@ from kedro.utils import CLOUD_PROTOCOLS, HTTP_PROTOCOLS, _parse_filepath
 _config_logger = logging.getLogger(__name__)
 
 _NO_VALUE = object()
+
+
+def _register_resolver(*args: Any, **kwargs: Any) -> None:
+    """Register a resolver with ``OmegaConf``, whichever API the installed version uses.
+
+    From omegaconf 2.4 ``register_resolver`` is the canonical API and
+    ``register_new_resolver`` is deprecated. Before 2.4, ``register_resolver`` is
+    the legacy API (no ``replace``/``use_cache``), so ``register_new_resolver``
+    must be used. Remove this helper once omegaconf < 2.4 is no longer supported.
+    """
+    version = tuple(int(p) for p in re.findall(r"\d+", omegaconf.__version__)[:2])
+    if version >= (2, 4):
+        OmegaConf.register_resolver(*args, **kwargs)
+    else:  # pragma: no cover
+        # Only reachable with omegaconf < 2.4, while CI runs the latest omegaconf.
+        OmegaConf.register_new_resolver(*args, **kwargs)
+
 
 # Marks a dataset's `type` field as resolved through the `runtime_params:`
 # resolver, e.g. `type: "${runtime_params:dataset.type}"`.
@@ -54,7 +72,7 @@ MERGING_IMPLEMENTATIONS = {
 class OmegaConfigLoader(AbstractConfigLoader):
     """Recursively scan directories (config paths) contained in ``conf_source`` for
     configuration files with a ``yaml``, ``yml`` or ``json`` extension, load and merge
-    them through ``OmegaConf`` (https://omegaconf.readthedocs.io/)
+    them through ``OmegaConf`` (https://omegaconf.cli.dev/)
     and return them in the form of a config dictionary.
 
     The first processed config path is the ``base`` directory inside
@@ -82,7 +100,7 @@ class OmegaConfigLoader(AbstractConfigLoader):
     ```
 
     ``OmegaConf`` supports variable interpolation in configuration
-    https://omegaconf.readthedocs.io/en/2.2_branch/usage.html#merging-configurations. It is
+    https://omegaconf.cli.dev/docs/concepts/interpolation. It is
     recommended to use this instead of yaml anchors with the ``OmegaConfigLoader``.
 
     This version of the ``OmegaConfigLoader`` does not support any of the built-in ``OmegaConf``
@@ -124,7 +142,9 @@ class OmegaConfigLoader(AbstractConfigLoader):
                 This can be a local filesystem path or a remote URL with protocol
                 (e.g., s3://, gs://, etc.)
             env: Environment that will take precedence over base.
-            runtime_params: Extra parameters passed to a Kedro run.
+            runtime_params: Extra parameters passed to a Kedro run. They are merged into
+                `parameters`, overriding existing keys with the same name, and are also
+                available to the `runtime_params` resolver.
             config_patterns: Regex patterns that specify the naming convention for configuration
                 files so they can be loaded. Can be customised by supplying config_patterns as
                 in `CONFIG_LOADER_ARGS` in `settings.py`.
@@ -138,7 +158,7 @@ class OmegaConfigLoader(AbstractConfigLoader):
                 settings, where default_run_env defaults to `"local"`.
                 Can be overridden by supplying the `env` argument.
             custom_resolvers: A dictionary of custom resolvers to be registered. For more information,
-                see here: https://omegaconf.readthedocs.io/en/2.3_branch/custom_resolvers.html#custom-resolvers
+                see here: https://omegaconf.cli.dev/docs/guides/custom-resolvers
                 A resolver can be given as a `(callable, kwargs)` tuple to pass keyword arguments such as
                 `use_cache` or `replace` on to `OmegaConf.register_resolver()`.
                 A resolver whose name is already registered is skipped unless its kwargs include
@@ -647,14 +667,14 @@ class OmegaConfigLoader(AbstractConfigLoader):
 
     def _register_globals_resolver(self) -> None:
         """Register the globals resolver"""
-        OmegaConf.register_resolver(
+        _register_resolver(
             "globals",
             self._get_globals_value,
             replace=True,
         )
 
     def _register_runtime_params_resolver(self) -> None:
-        OmegaConf.register_resolver(
+        _register_resolver(
             "runtime_params",
             self._get_runtime_value,
             replace=True,
@@ -730,9 +750,7 @@ class OmegaConfigLoader(AbstractConfigLoader):
                 continue
             msg = f"Registering new custom resolver: {name}"
             _config_logger.debug(msg)
-            OmegaConf.register_resolver(
-                name=name, resolver=resolver_fn, **resolver_kwargs
-            )
+            _register_resolver(name=name, resolver=resolver_fn, **resolver_kwargs)
 
     def _check_duplicates(self, key: str, config_per_file: dict[Path, Any]) -> None:
         if key == "parameters":
@@ -780,7 +798,7 @@ class OmegaConfigLoader(AbstractConfigLoader):
             config (DictConfig): The configuration dictionary to resolve.
         """
         if not OmegaConf.has_resolver("oc.env"):
-            OmegaConf.register_resolver("oc.env", oc.env)
+            _register_resolver("oc.env", oc.env)
             OmegaConf.resolve(config)
             OmegaConf.clear_resolver("oc.env")
         else:

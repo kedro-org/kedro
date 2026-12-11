@@ -6,6 +6,8 @@
 
 ## Documentation changes
 
+- Added an Ibis integration guide that shows how to load database tables with `ibis.TableDataset`, run Ibis expressions and raw SQL in nodes, and save results as views.
+
 ## Community contributions
 
 # Release 1.9.0

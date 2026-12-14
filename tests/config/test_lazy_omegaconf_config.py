@@ -1109,6 +1109,42 @@ class TestLazyOmegaConfigLoader:
         with pytest.raises(InterpolationResolutionError, match="not permitted"):
             loader["catalog"]
 
+    @pytest.mark.parametrize(
+        "catalog_config",
+        [
+            {
+                "dataset": {
+                    "type": "${dataset._chosen}",
+                    "_chosen": "${runtime_params:dataset_type}",
+                }
+            },
+            {
+                "dataset": {
+                    "type": "partitions.PartitionedDataset",
+                    "path": "data/01_raw/dataset",
+                    "dataset": "${runtime_params:dataset_type}",
+                }
+            },
+            {"dataset": {"type": "CachedDataset", "dataset": "${runtime_params:ds}"}},
+        ],
+        ids=["indirection", "string-dataset", "whole-nested-dataset"],
+    )
+    def test_catalog_type_guard_rejects_indirect_selection(
+        self, tmp_path: Path, catalog_config: dict
+    ) -> None:
+        _write_yaml(tmp_path / "base" / "catalog.yml", catalog_config)
+        loader = _loader(
+            tmp_path, restrict_runtime_params_type_selection=True
+        ).with_runtime_params(
+            {
+                "dataset_type": "kedro_datasets.pickle.PickleDataset",
+                "ds": {"type": "kedro_datasets.pickle.PickleDataset"},
+            }
+        )
+
+        with pytest.raises(InterpolationResolutionError, match="not permitted"):
+            loader["catalog"]
+
     def test_run_view_can_override_catalog_type_guard(self, tmp_path: Path) -> None:
         _write_yaml(
             tmp_path / "base" / "catalog.yml",

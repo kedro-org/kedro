@@ -4,7 +4,15 @@
 
 ## Bug fixes and other changes
 
+## Security hardening
+
+- The HTTP server's restriction on `runtime_params` selecting a catalog dataset's class now also covers a `type` that reaches `runtime_params` through another interpolation (for example, `type: "${_chosen}"`), a nested dataset configuration supplied by `runtime_params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.
+
+Thanks to [mamba666uyee](https://github.com/mamba666uyee) for reporting this issue.
+
 ## Documentation changes
+
+- Documented that the HTTP server's dataset type restriction also covers `runtime_params` reached through interpolation and string `dataset` fields.
 
 ## Community contributions
 

@@ -1143,7 +1143,7 @@ class TestLazyOmegaConfigLoader:
         )
 
         with pytest.raises(InterpolationResolutionError, match="not permitted"):
-            loader["catalog"]
+            _ = loader["catalog"]
 
     def test_run_view_can_override_catalog_type_guard(self, tmp_path: Path) -> None:
         _write_yaml(

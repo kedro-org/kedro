@@ -68,7 +68,7 @@ Many thanks to the following Kedroids for contributing PRs to this release:
 - Added pre-loading of raw configuration in serving mode to improve request handling performance.
 - Added node groups to the project snapshot. Each `PipelineSnapshot` has a `groups` list of `GroupSnapshot` entries with the group's nodes, dependencies, inputs and outputs, also returned by `GET /snapshot`. `get_project_snapshot` takes a `group_by` argument to choose the grouping strategy, `GET /snapshot` takes it as a query parameter, and each `PipelineSnapshot` records it in `group_by`.
 - Added `kedro.inspection.validate_deployment_grouping` to check a node grouping before deployment. It reports datasets kept in memory that are passed between groups, cycles between groups, and datasets passed between groups on local disk.
-- Added support for unpacking a parameters dictionary into a node's keyword arguments with a `**` prefix, for example `inputs=["data", "**params:model_params"]`. Node input names that start with `**` now request unpacking and can no longer be used as literal dataset names; in dict-form inputs they raise a `ValueError`.
+- Added support for unpacking a dictionary into a node's keyword arguments with a `**` prefix, for example `inputs=["data", "**params:model_params"]`.
 
 ## Bug fixes and other changes
 
@@ -90,6 +90,8 @@ Many thanks to the following Kedroids for contributing PRs to this release:
 - Logging configuration now applies `KEDRO_LOGGING_MODULE_ALLOWLIST` to `class`, `ext://`, and `QueueHandler` `listener` references. Bare names, private objects, attribute chains, and `cfg://` are no longer supported. A `QueueHandler` `queue` factory must be `queue.Queue` or `queue.SimpleQueue`, and a `listener` must be a `QueueListener` subclass. Use fully qualified names and allowlist trusted custom modules; `sys.stdout` and `sys.stderr` remain allowed by default. These checks reduce risk, but logging configuration must still come from a trusted source. See the [logging documentation](https://docs.kedro.org/en/stable/develop/logging/#supported-logging-references) for migration guidance.
 
 Thanks to [leetomo2528](https://github.com/leetomo2528), and to [Hongwei Li](https://github.com/3rdn4Li), [Junmin Zhu](https://github.com/wzunknown), [Zhun Wang](https://github.com/1chig0), [Jiacheng Zhong](https://github.com/superboy-zjc), [Han Dai](https://github.com/DennyDai), [Suyue Guo](https://github.com/SuyueGuo), [Songyang Peng](https://github.com/alexps9) and [Ziyue Pan](https://github.com/ziyue-pan), for independently and responsibly reporting this issue.
+
+- Node input names that start with `**` now request unpacking, so they can no longer be used as literal dataset names. A node that reads a dataset named `**x` must be renamed. Using `**` in dict-form inputs, outputs or `confirms` raises a `ValueError`.
 
 ## Community contributions
 

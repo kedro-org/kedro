@@ -266,7 +266,37 @@ class TestNodeWithUnpackingInputs:
         n = node(lambda **kwargs: kwargs, spec, "out")
         with pytest.raises(ValueError, match=r"expected .*params:p") as exc_info:
             n.run({"x": 1})
-        assert "**" not in str(exc_info.value)
+        assert "named '**" not in str(exc_info.value)
+        assert "['**" not in str(exc_info.value)
+
+    @pytest.mark.parametrize(
+        "inputs, expected",
+        [
+            (["data", "**params:p"], "train([data;**params:p]) -> [out]"),
+            ("**params:p", "train([**params:p]) -> [out]"),
+            ({"data": "d"}, "train([d]) -> [out]"),
+        ],
+    )
+    def test_str_shows_the_unpacking_prefix(self, inputs, expected):
+        def train(data, **kwargs):
+            return data
+
+        assert str(node(train, inputs, "out")) == expected
+
+    def test_dict_form_error_is_a_node_error(self):
+        with pytest.raises(ValueError, match="dict-form inputs") as exc_info:
+            node(lambda data, a: None, {"data": "d", "a": "**params:p"}, "out")
+        assert "Invalid Node definition" in str(exc_info.value)
+
+    @pytest.mark.parametrize("outputs", ["**o", ["a", "**o"], {"k": "**o"}])
+    def test_outputs_with_unpacking_prefix_are_rejected(self, outputs):
+        with pytest.raises(ValueError, match="only valid for inputs"):
+            node(lambda d: d, "d", outputs)
+
+    @pytest.mark.parametrize("confirms", ["**c", ["a", "**c"]])
+    def test_confirms_with_unpacking_prefix_are_rejected(self, confirms):
+        with pytest.raises(ValueError, match="only valid for inputs"):
+            node(identity, "d", "o", confirms=confirms)
 
 
 class TestNodeComparisons:

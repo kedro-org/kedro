@@ -51,6 +51,7 @@ from kedro.framework.startup import bootstrap_project
 from kedro.pipeline.node import (
     _UNPACKING_PREFIX,
     Node,
+    _is_unpacking,
     _strip_unpacking_prefix,
     _to_list,
 )
@@ -406,7 +407,7 @@ def _load_node(node_name: str, pipelines: _ProjectPipelines) -> list[str]:
     function_definition_cell = _prepare_function_body(node_func)
 
     unpacked_inputs = _get_unpacked_inputs(node)
-    node_bound_arguments = _get_node_bound_arguments(node)
+    node_bound_arguments = _get_node_bound_arguments(node, unpacked_inputs)
     inputs_params_mapping = _prepare_node_inputs(node_bound_arguments)
     node_inputs_cell = _format_node_inputs_text(inputs_params_mapping, unpacked_inputs)
     function_call_cell = _prepare_function_call(
@@ -477,14 +478,19 @@ def _prepare_imports(node_func: Callable) -> str:
 
 
 def _get_unpacked_inputs(node: Node) -> dict[str, str]:
-    """Return a mapping of {variable name: dataset name} for the ``**`` unpacked
-    inputs of a node. Dict-form inputs don't support unpacking."""
+    """Return a mapping of generated variable name to dataset name for the
+    ``**`` unpacked inputs of a node.
+
+    The ``_kedro_unpacked_<n>`` variable names cannot clash with the argument
+    names of the node function. Dict-form inputs do not support unpacking, so
+    they give an empty mapping.
+    """
     if isinstance(node._inputs, dict):
         return {}
     unpacked_datasets = [
         _strip_unpacking_prefix(name)
         for name in _to_list(node._inputs)
-        if name.startswith(_UNPACKING_PREFIX)
+        if _is_unpacking(name)
     ]
     return {
         f"_kedro_unpacked_{index}": dataset
@@ -492,11 +498,15 @@ def _get_unpacked_inputs(node: Node) -> dict[str, str]:
     }
 
 
-def _get_node_bound_arguments(node: Node) -> _NodeBoundArguments:
+def _get_node_bound_arguments(
+    node: Node, unpacked_inputs: dict[str, str] | None = None
+) -> _NodeBoundArguments:
     node_func = node.func
+    if unpacked_inputs is None:
+        unpacked_inputs = _get_unpacked_inputs(node)
     # The unpacked inputs fill the remaining arguments at run time, so they are
     # left out here; they are loaded and unpacked separately.
-    has_unpacking = bool(_get_unpacked_inputs(node))
+    has_unpacking = bool(unpacked_inputs)
     node_inputs = node._inputs if has_unpacking else node.inputs
 
     args, kwargs, _ = Node._process_inputs_for_bind(node_inputs)

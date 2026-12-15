@@ -15,6 +15,7 @@ from .dummy_function_fixtures import (
     dummy_function_using_decorated_helper,  # noqa: F401
     dummy_function_using_same_module_helper,
     dummy_function_with_loop,
+    dummy_function_with_unpacking,
     dummy_function_with_variable_length,
     dummy_nested_function,
 )
@@ -163,3 +164,25 @@ def dummy_node_using_same_module_helper():
 @pytest.fixture
 def dummy_pipelines_with_same_module_helper(dummy_node_using_same_module_helper):
     return {"dummy_pipeline": pipeline([dummy_node_using_same_module_helper])}
+
+
+@pytest.fixture
+def dummy_pipelines_with_unpacking():
+    unpacking_node = node(
+        dummy_function_with_unpacking,
+        ["dummy_input", "**params:options"],
+        "dummy_output",
+        name="dummy_node_with_unpacking",
+    )
+    return {"dummy_pipeline": pipeline([unpacking_node])}
+
+
+@pytest.fixture
+def dummy_pipelines_with_only_unpacking():
+    unpacking_node = node(
+        lambda **kwargs: kwargs,
+        "**params:options",
+        "dummy_output",
+        name="dummy_node_with_only_unpacking",
+    )
+    return {"dummy_pipeline": pipeline([unpacking_node])}

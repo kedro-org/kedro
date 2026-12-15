@@ -65,3 +65,7 @@ def decorated_same_module_helper(value):
 
 def dummy_function_using_decorated_helper(dummy_input):
     return decorated_same_module_helper(dummy_input)
+
+
+def dummy_function_with_unpacking(dummy_input, option_a, option_b):
+    return dummy_input, option_a, option_b

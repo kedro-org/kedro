@@ -140,8 +140,4 @@ Add [`_copy_without_render: ["templates"]`](https://cookiecutter.readthedocs.io/
 ## Providing pipeline specific dependencies
 
 - A pipeline **might** have external dependencies specified in a local `requirements.txt` file.
-- These dependencies need to be manually installed using `pip`:
-
-```bash
-pip install -r requirements.txt
-```
+- These dependencies need to be manually installed, for example with `uv pip install -r requirements.txt` or `pip install -r requirements.txt`. To manage them with the rest of your project, add them to the `dependencies` list in `pyproject.toml` instead.

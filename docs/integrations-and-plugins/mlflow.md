@@ -24,8 +24,7 @@ To set yourself up, create a new Kedro project:
 ```
 $ kedro new --starter=spaceflights-pandas --name spaceflights-mlflow
 $ cd spaceflights-mlflow
-$ python -m venv .venv && source .venv/bin/activate
-(.venv) $ pip install -r requirements.txt
+$ uv sync
 ```
 
 And then launch the UI locally from the root of your directory as follows:

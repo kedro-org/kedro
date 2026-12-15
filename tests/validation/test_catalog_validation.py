@@ -23,6 +23,12 @@ from kedro.validation import (
 
 _MODULE = "tests.validation.test_catalog_validation"
 
+# Start of the line every `severity: warn` failure warning ends with, by mode.
+_WARN_NOTE = {
+    "load": "Passing the data through unchanged because severity is 'warn'",
+    "save": "Saving the data unchanged because severity is 'warn'",
+}
+
 
 class CompaniesSchema(pa.DataFrameModel):
     id: int = pa.Field(unique=True)
@@ -30,6 +36,13 @@ class CompaniesSchema(pa.DataFrameModel):
 
     class Config:
         strict = False
+
+
+class CoercingSchema(pa.DataFrameModel):
+    id: int = pa.Field(ge=0)
+
+    class Config:
+        coerce = True
 
 
 class CountingValidator:
@@ -231,6 +244,36 @@ class TestModeAndEnablementGating:
 
         pd.testing.assert_frame_equal(loaded, invalid_df)
         assert "Validation failed for dataset 'companies' on load" in caplog.text
+        assert _WARN_NOTE["load"] in caplog.text
+
+    def test_severity_warn_does_not_coerce_data_that_fails(self, caplog):
+        # Coercion is applied to valid data only: a failed validation passes
+        # the original data through, so the column keeps its string type.
+        catalog = DataCatalog.from_config(
+            {
+                "ids": {
+                    "type": "MemoryDataset",
+                    "validator": {
+                        "class": f"{_MODULE}.CoercingSchema",
+                        "severity": "warn",
+                    },
+                }
+            }
+        )
+
+        catalog.save("ids", pd.DataFrame({"id": ["1", "2"]}))
+        assert pd.api.types.is_integer_dtype(catalog.load("ids")["id"])
+
+        invalid = pd.DataFrame({"id": ["1", "-2"]})
+        with caplog.at_level(logging.WARNING, logger="kedro.io.data_catalog"):
+            catalog.save("ids", invalid)
+            loaded = catalog.load("ids")
+
+        pd.testing.assert_frame_equal(loaded, invalid)
+        # The save warning says the data is saved unchanged, and the load
+        # warning that it is passed through unchanged.
+        assert caplog.text.count(_WARN_NOTE["save"]) == 1
+        assert caplog.text.count(_WARN_NOTE["load"]) == 1
 
     def test_severity_warn_on_save_writes_and_logs(self, csv_path, invalid_df, caplog):
         catalog = make_catalog(
@@ -245,6 +288,7 @@ class TestModeAndEnablementGating:
         assert csv_path.exists()
         pd.testing.assert_frame_equal(pd.read_csv(csv_path), invalid_df)
         assert "Validation failed for dataset 'companies' on save" in caplog.text
+        assert _WARN_NOTE["save"] in caplog.text
 
     def test_severity_warn_wraps_non_validation_errors(self, csv_path, caplog):
         # validator blows up with a KeyError (missing column) -> warn + raw data
@@ -263,6 +307,7 @@ class TestModeAndEnablementGating:
 
         pd.testing.assert_frame_equal(loaded, df)
         assert "Validation failed for dataset 'companies' on load" in caplog.text
+        assert _WARN_NOTE["load"] in caplog.text
 
     def test_validation_enabled_false_short_circuits(self, csv_path, invalid_df):
         invalid_df.to_csv(csv_path, index=False)

@@ -17,9 +17,9 @@ from kedro.framework.cli.starters import (
 )
 
 # Number of files in the base template when no tools are selected.
-# Includes: .gitignore, README.md, requirements.txt, pyproject.toml, and
+# Includes: .gitignore, README.md, pyproject.toml, and
 # the default src/ package structure.
-FILES_IN_TEMPLATE_WITH_NO_TOOLS = 15
+FILES_IN_TEMPLATE_WITH_NO_TOOLS = 14
 
 # Valid tools parameter values for parametrized tests (CLI flags and config file).
 VALID_TOOLS_PARAMETERS = [
@@ -324,8 +324,12 @@ def _assert_template_ok(
     else:
         assert "It has been created with an example pipeline." not in result.output
 
+    # Starters from kedro-starters may still ship their own requirements.txt, which
+    # the project template no longer generates, so it is not counted.
     generated_files = [
-        p for p in full_path.rglob("*") if p.is_file() and p.name != ".DS_Store"
+        p
+        for p in full_path.rglob("*")
+        if p.is_file() and p.name != ".DS_Store" and p != full_path / "requirements.txt"
     ]
 
     assert len(generated_files) == _get_expected_files(tools, example_pipeline)
@@ -333,7 +337,7 @@ def _assert_template_ok(
     assert (full_path / ".gitignore").is_file()
     assert project_name in (full_path / "README.md").read_text(encoding="utf-8")
     assert "KEDRO" in (full_path / ".gitignore").read_text(encoding="utf-8")
-    assert kedro_version in (full_path / "requirements.txt").read_text(encoding="utf-8")
+    assert kedro_version in (full_path / "pyproject.toml").read_text(encoding="utf-8")
     assert (full_path / "src" / python_package / "__init__.py").is_file()
 
 

@@ -83,7 +83,9 @@ class ValidatorSpec:
     Attributes:
         class_path: Dotted import path of the validator object.
         on: Modes the validator applies to; subset of `("load", "save")`.
-        severity: `"error"` (raise on failure) or `"warn"` (log only).
+        severity: `"error"` (raise on failure) or `"warn"` (log the failure
+            and pass the data through unchanged, without the validator's
+            changes such as coercion).
         enabled: Whether the validator is active in the catalog funnel.
         skip_load_after_save: Skip load-validation when the same catalog
             instance already validated the dataset on save in this process.

@@ -340,6 +340,9 @@ companies:
     sep: "${runtime_params:load_args.sep}"
 ```
 
+!!! warning "Do not let `params` choose what a dataset loads code from"
+    This check covers how a dataset class is selected, not what the dataset loads. A request that controls other fields can still make Kedro load and run untrusted code. For example, a request that controls the `filepath` of a `pickle.PickleDataset` can point it at a remote URL such as `https://...`, and loading that file can run arbitrary code. Do not use `params` in the file path of a dataset that loads Python objects from files, such as `pickle` or `joblib` files. Where `params` must choose a location, keep the protocol and base directory fixed in the catalog, and use `params` for the file name or partition alone.
+
 ### Interactive API reference
 
 When the server is running, [FastAPI](https://fastapi.tiangolo.com/) automatically generates interactive API documentation at `http://127.0.0.1:8000/docs`. This page lists all available endpoints, their request and response schemas, and lets you try them out directly in the browser.

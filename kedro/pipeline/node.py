@@ -72,8 +72,9 @@ class Node:
                 function. When dict[str, str] is provided, variable names
                 will be mapped to function argument names.
                 Prefix a name with ``**`` (for example ``"**params:model_params"``)
-                to unpack a mapping into keyword arguments of the function.
-                Unpacking is not supported for dict inputs.
+                to unpack the mapping it loads into keyword arguments of the
+                function. Kedro checks the unpacked keys when the node runs.
+                Unpacking is not supported when ``inputs`` is a dictionary.
             outputs: The name or the list of the names of variables used
                 as outputs of the function. The number of names should match
                 the number of outputs returned by the provided function.
@@ -107,6 +108,8 @@ class Node:
                 dict-form inputs.
                 f) When the name after the ``**`` prefix is empty, starts with
                 whitespace or starts with ``*``.
+                g) When an output or a confirmed dataset name starts with ``**``,
+                which is only valid for inputs.
 
         """
         if not callable(func):
@@ -133,10 +136,13 @@ class Node:
                         f"is '{type(_input)}'."
                     )
                 )
-            if _input.startswith(_UNPACKING_PREFIX):
+            if _is_unpacking(_input):
                 if isinstance(inputs, dict):
                     raise ValueError(
-                        "Unpacking inputs are not supported in dict-form inputs"
+                        _node_error_message(
+                            "unpacking inputs with the '**' prefix are not "
+                            "supported in dict-form inputs."
+                        )
                     )
                 unpacked_name = _strip_unpacking_prefix(_input)
                 if (
@@ -166,6 +172,13 @@ class Node:
                         f"names of variables used as outputs of the function "
                         f"must be of 'String' type, but {_output} from {outputs} "
                         f"is '{type(_output)}'."
+                    )
+                )
+            if _is_unpacking(_output):
+                raise ValueError(
+                    _node_error_message(
+                        f"output '{_output}' must not start with "
+                        f"'{_UNPACKING_PREFIX}', which is only valid for inputs."
                     )
                 )
             _node_dataset_name_validation(_output, namespace)
@@ -200,6 +213,14 @@ class Node:
 
         self._validate_unique_outputs()
         self._validate_inputs_dif_than_outputs()
+        for confirmed in _to_list(confirms):
+            if _is_unpacking(confirmed):
+                raise ValueError(
+                    _node_error_message(
+                        f"confirmed dataset '{confirmed}' must not start with "
+                        f"'{_UNPACKING_PREFIX}', which is only valid for inputs."
+                    )
+                )
         self._confirms = confirms
 
         if preview_fn:
@@ -272,7 +293,11 @@ class Node:
             return f"[{';'.join(xset)}]"
 
         out_str = _set_to_str(self.outputs) if self._outputs else "None"
-        in_str = _set_to_str(self.inputs) if self._inputs else "None"
+        # Keep the "**" prefix of unpacked inputs, so logs and errors show them
+        in_names = (
+            self.inputs if isinstance(self._inputs, dict) else _to_list(self._inputs)
+        )
+        in_str = _set_to_str(in_names) if self._inputs else "None"
 
         prefix = self._name + ": " if self._name else ""
         return prefix + f"{self._func_name}({in_str}) -> {out_str}"
@@ -413,8 +438,8 @@ class Node:
         the node's function.
 
         Returns:
-            Node input names as a list. Unpacked inputs are returned without
-            the ``**`` prefix.
+            Node input names as a list. Unpacked inputs are returned as plain
+            dataset names, without the ``**`` prefix.
 
         """
         if isinstance(self._inputs, dict):
@@ -546,6 +571,9 @@ class Node:
                 whereas function returns a list.
                 Example 2: node definition output is a list of 5
                 strings, whereas the function returns a list of 4 objects.
+            TypeError: When an unpacked input does not load a mapping, or its
+                keys duplicate other keyword arguments or do not match the
+                function arguments.
             Exception: Any exception thrown during execution of the node.
 
         Returns:
@@ -605,7 +633,7 @@ class Node:
                 f"{sorted(inputs.keys())}."
             )
 
-        if node_input.startswith(_UNPACKING_PREFIX):
+        if _is_unpacking(node_input):
             return self._func(**self._unpacked_mapping(inputs, node_input))
         return self._func(inputs[node_input])
 
@@ -634,7 +662,7 @@ class Node:
         args: list[Any] = []
         kwargs: dict[str, Any] = {}
         for item in node_inputs:
-            if item.startswith(_UNPACKING_PREFIX):
+            if _is_unpacking(item):
                 unpacked = self._unpacked_mapping(inputs, item)
                 duplicates = kwargs.keys() & unpacked.keys()
                 if duplicates:
@@ -793,13 +821,13 @@ class Node:
         kwargs: dict[str, str] = {}
         has_unpacking = False
         if isinstance(inputs, str):
-            if inputs.startswith(_UNPACKING_PREFIX):
+            if _is_unpacking(inputs):
                 has_unpacking = True
             else:
                 args = [inputs]
         elif isinstance(inputs, list):
             for name in inputs:
-                if name.startswith(_UNPACKING_PREFIX):
+                if _is_unpacking(name):
                     has_unpacking = True
                 else:
                     args.append(name)
@@ -818,6 +846,11 @@ def _node_error_message(msg: str) -> str:
 _DOTTED_DATASET_NAME_WARNED = "__dotted_dataset_name_warned__"
 
 _UNPACKING_PREFIX = "**"
+
+
+def _is_unpacking(name: str) -> bool:
+    """Return whether an input name asks for unpacking (for example "**params:foo")."""
+    return name.startswith(_UNPACKING_PREFIX)
 
 
 def _strip_unpacking_prefix(name: str) -> str:
@@ -878,9 +911,10 @@ def node(  # noqa: PLR0913
             arguments in the definition of the provided function. When
             dict[str, str] is provided, variable names will be mapped to
             function argument names. Prefix a name with ``**`` (for example
-            ``"**params:model_params"``) to unpack a mapping into keyword
-            arguments of the function. Unpacking is not supported for dict
-            inputs.
+            ``"**params:model_params"``) to unpack the mapping it loads into
+            keyword arguments of the function. Kedro checks the unpacked keys
+            when the node runs. Unpacking is not supported when ``inputs`` is
+            a dictionary.
         outputs: The name or the list of the names of variables used as outputs
             to the function. The number of names should match the number of
             outputs returned by the provided function. When dict[str, str]

@@ -20,6 +20,7 @@ from kedro.pipeline.node import (
     _UNPACKING_PREFIX,
     GroupedNodes,
     Node,
+    _is_unpacking,
     _strip_unpacking_prefix,
     _to_list,
 )
@@ -1096,7 +1097,7 @@ class Pipeline:
         namespace: str | None,
         prefix_datasets_with_namespace: bool,
     ) -> str:
-        if name.startswith(_UNPACKING_PREFIX):
+        if _is_unpacking(name):
             return _UNPACKING_PREFIX + self._rename(
                 _strip_unpacking_prefix(name),
                 mapping,

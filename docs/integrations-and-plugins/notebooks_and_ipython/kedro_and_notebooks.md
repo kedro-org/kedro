@@ -326,6 +326,8 @@ The line magic will load your node's inputs, imports, and body:
 
 To be able to access your node's inputs, make sure they are explicitly defined in your project's catalog.
 
+If the node unpacks an input with the `**` prefix, for example `"**params:model_params"`, `%load_node` loads that dataset into a `_kedro_unpacked_<n>` variable and unpacks it in the generated function call, for example `train_model(data, **_kedro_unpacked_0)`.
+
 You can then run the generated cells to recreate how the node would run in your pipeline. You can use this to explore your node's inputs, behaviour, and outputs in isolation, or for [debugging](#debugging-a-kedro-project-within-a-notebook).
 
 ### `%run_viz` line magic

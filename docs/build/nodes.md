@@ -76,7 +76,9 @@ A syntax describes function inputs and outputs. This syntax allows different Pyt
 | `['a', 'b']`               | Multiple inputs | `def f(arg1, arg2)`         | `f(a, b)`                             |
 | `['a', 'b', 'c']`          | Variable inputs | `def f(arg1, *args)`.       | `f(arg1, arg2, arg3)`                 |
 | `dict(arg1='x', arg2='y')` | Keyword inputs  | `def f(arg1, arg2)`         | `f(arg1=x, arg2=y)`                   |
-| `['a', '**params:p']`      | [Unpacked keyword inputs](../configure/how_to_use_parameters_and_credentials.md#how-to-use-parameters-in-your-pipeline) | `def f(arg1, k1, k2)` | `f(a, **p)` |
+| `['a', '**params:p']`      | Unpacked keyword inputs | `def f(arg1, k1, k2)` | `f(a, **p)` |
+
+To unpack a dictionary into keyword arguments, see [How to use parameters in your pipeline](../configure/how_to_use_parameters_and_credentials.md#how-to-use-parameters-in-your-pipeline).
 
 ### Syntax for output variables
 

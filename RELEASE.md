@@ -2,7 +2,7 @@
 
 ## Major features and improvements
 
-- Added support for unpacking a parameters dictionary into a node's keyword arguments with a `**` prefix, for example `inputs=["data", "**params:model_params"]`. Node input names that start with `**` now request unpacking and can no longer be used as literal dataset names; in dict-form inputs they raise a `ValueError`.
+- Added support for unpacking a dictionary into a node's keyword arguments with a `**` prefix, for example `inputs=["data", "**params:model_params"]`.
 - Added the option to allow data to be injected at run time when using the `KedroServiceSession`.
 - Added support for passing keyword arguments such as `use_cache` or `replace` to `OmegaConf.register_new_resolver()` when registering custom resolvers with `OmegaConfigLoader`: a resolver in `CONFIG_LOADER_ARGS["custom_resolvers"]` can now be given as a `(callable, kwargs)` tuple.
 - Added pre-loading of raw configuration in serving mode to improve request handling performance.
@@ -25,6 +25,8 @@
 ## Documentation changes
 
 ## Breaking changes to the API
+
+- Node input names that start with `**` now request unpacking, so they can no longer be used as literal dataset names. A node that reads a dataset named `**x` must be renamed. Using `**` in dict-form inputs, outputs or `confirms` raises a `ValueError`.
 
 ## Community contributions
 

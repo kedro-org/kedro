@@ -451,6 +451,40 @@ import logging.config  # noqa Dummy import"""
         for cell, expected_cell in zip(cells_list, expected_cells):
             assert cell == expected_cell
 
+    def test_load_node_with_unpacked_input(
+        self, mocker, dummy_pipelines_with_unpacking
+    ):
+        mock_pipeline_values = dummy_pipelines_with_unpacking.values()
+        mocker.patch.object(pipelines, "values", return_value=mock_pipeline_values)
+
+        cells = _load_node("dummy_node_with_unpacking", pipelines)
+
+        assert cells[0] == (
+            "# Prepare necessary inputs for debugging\n"
+            "# All debugging inputs must be defined in your project catalog\n"
+            'dummy_input = catalog.load("dummy_input")\n'
+            '_kedro_unpacked_0 = catalog.load("params:options")'
+        )
+        assert (
+            cells[-1]
+            == "dummy_function_with_unpacking(dummy_input, **_kedro_unpacked_0)"
+        )
+
+    def test_load_node_with_only_unpacked_input(
+        self, mocker, dummy_pipelines_with_only_unpacking
+    ):
+        mock_pipeline_values = dummy_pipelines_with_only_unpacking.values()
+        mocker.patch.object(pipelines, "values", return_value=mock_pipeline_values)
+
+        cells = _load_node("dummy_node_with_only_unpacking", pipelines)
+
+        assert cells[0] == (
+            "# Prepare necessary inputs for debugging\n"
+            "# All debugging inputs must be defined in your project catalog\n"
+            '_kedro_unpacked_0 = catalog.load("params:options")'
+        )
+        assert cells[-1] == "<lambda>(**_kedro_unpacked_0)"
+
     def test_load_node_executes_with_same_module_helper_dependency(
         self,
         mocker,
@@ -810,6 +844,20 @@ class TestFormatNodeInputsText:
             'input1 = catalog.load("dataset1")'
         )
         assert _format_node_inputs_text(input_params_dict) == expected_output
+
+    def test_format_node_inputs_text_with_unpacked_inputs(self):
+        expected_output = (
+            "# Prepare necessary inputs for debugging\n"
+            "# All debugging inputs must be defined in your project catalog\n"
+            'input1 = catalog.load("dataset1")\n'
+            '_kedro_unpacked_0 = catalog.load("params:options")'
+        )
+        assert (
+            _format_node_inputs_text(
+                {"input1": "dataset1"}, {"_kedro_unpacked_0": "params:options"}
+            )
+            == expected_output
+        )
 
     def test_format_node_inputs_text_multiple_inputs(self):
         # Test with multiple inputs

@@ -2,7 +2,7 @@ import warnings
 
 import pytest
 
-from kedro.pipeline import Pipeline, node
+from kedro.pipeline import Pipeline, node, pipeline
 from tests.test_utils import identity
 
 
@@ -12,6 +12,10 @@ def branching(x):
 
 def dummy(*args):
     return args[0]
+
+
+def train(data, a, b):
+    return data + a + b
 
 
 def create_a_big_pipeline(N=30, M=20) -> Pipeline:
@@ -143,3 +147,46 @@ def test_pipeline_with_complex_namespace_interruption():
         "Namespace 'ns1' is interrupted by nodes ['ns2.node3'] and thus invalid."
         in warn_msgs
     )
+
+
+class TestPipelineWithUnpackingInputs:
+    @pytest.mark.parametrize(
+        "kwargs, expected_inputs, expected_output",
+        [
+            (
+                {"namespace": "ns", "inputs": {"data"}},
+                ["data", "params:ns.options"],
+                "ns.out",
+            ),
+            ({"parameters": {"options": "alt"}}, ["data", "params:alt"], "out"),
+            ({"inputs": {"data": "other"}}, ["other", "params:options"], "out"),
+        ],
+    )
+    def test_namespace_and_remapping_keep_the_unpacking_prefix(
+        self, kwargs, expected_inputs, expected_output
+    ):
+        base = pipeline([node(train, ["data", "**params:options"], "out")])
+        actual = pipeline(base, **kwargs).nodes[0]
+
+        assert actual.inputs == expected_inputs
+        assert actual.run(
+            {expected_inputs[0]: 1, expected_inputs[1]: {"a": 2, "b": 3}}
+        ) == {expected_output: 6}
+
+    def test_namespace_with_parameter_remapping(self):
+        base = pipeline([node(train, ["data", "**params:options"], "out")])
+        actual = pipeline(
+            base, namespace="ns", inputs={"data"}, parameters={"options": "other"}
+        ).nodes[0]
+
+        assert actual._inputs == ["data", "**params:other"]
+        assert actual.run({"data": 1, "params:other": {"a": 2, "b": 3}}) == {
+            "ns.out": 6
+        }
+
+    def test_all_parameters_are_not_namespaced(self):
+        base = pipeline([node(lambda **kwargs: kwargs, "**parameters", "out")])
+        actual = pipeline(base, namespace="ns").nodes[0]
+
+        assert actual._inputs == "**parameters"
+        assert actual.run({"parameters": {"a": 1}}) == {"ns.out": {"a": 1}}

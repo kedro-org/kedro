@@ -8,6 +8,8 @@ import logging
 import types
 from typing import TYPE_CHECKING, Union, get_args, get_origin, get_type_hints
 
+from kedro.pipeline.node import _UNPACKING_PREFIX
+
 from .utils import _unwrap_optional, is_pydantic_class
 
 if TYPE_CHECKING:
@@ -182,7 +184,9 @@ class TypeExtractor:
         else:
             sig_param_names = list(signature.parameters.keys())
             positional = [node_inputs] if isinstance(node_inputs, str) else node_inputs
-            positional = [ds for ds in (positional or []) if not ds.startswith("**")]
+            positional = [
+                ds for ds in (positional or []) if not ds.startswith(_UNPACKING_PREFIX)
+            ]
             for idx, ds in enumerate(positional):
                 if idx < len(sig_param_names):
                     dataset_to_arg[ds] = sig_param_names[idx]

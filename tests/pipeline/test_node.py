@@ -1,5 +1,6 @@
 import re
 import warnings
+from collections import UserDict
 from collections.abc import Callable
 from functools import partial, update_wrapper, wraps
 from unittest.mock import Mock
@@ -187,6 +188,85 @@ class TestNodeWithUnpackingInputs:
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             node(lambda a, b: None, ["**params:foo.bar"], "out")
+
+    @pytest.mark.parametrize(
+        "inputs, func",
+        [
+            ({"data": "d", "a": "**params:p"}, lambda data, a: None),
+        ],
+    )
+    def test_dict_form_inputs_are_rejected(self, inputs, func):
+        with pytest.raises(ValueError, match="not supported in dict-form inputs"):
+            node(func, inputs, "out")
+
+    @pytest.mark.parametrize("name", ["**", "** params:p", "***params:p"])
+    def test_invalid_name_after_prefix_is_rejected(self, name):
+        with pytest.raises(ValueError, match="must name a dataset directly"):
+            node(lambda d, **kwargs: None, ["d", name], "out")
+
+    @pytest.mark.parametrize("spec", ["**params:p", ["**params:p"]])
+    def test_non_mapping_error_identifies_node_and_dataset(self, spec):
+        n = node(lambda **kwargs: kwargs, spec, "out", name="training")
+        with pytest.raises(TypeError, match=r"training.*params:p.*mapping"):
+            n.run({"params:p": 1})
+
+    def test_mapping_subclass_is_supported(self):
+        n = node(lambda **kwargs: kwargs, "**params:p", "out")
+        assert n.run({"params:p": UserDict(a=1)}) == {"out": {"a": 1}}
+
+    def test_duplicate_unpacked_keys_are_rejected(self):
+        n = node(lambda **kwargs: kwargs, ["**params:x", "**params:y"], "out")
+        with pytest.raises(TypeError, match=r"multiple values.*k"):
+            n.run({"params:x": {"k": 1}, "params:y": {"k": 2}})
+
+    def test_positional_key_collision_is_rejected(self):
+        n = node(lambda d, a: (d, a), ["data", "**params:x"], "out")
+        with pytest.raises(TypeError, match="multiple values"):
+            n.run({"data": 1, "params:x": {"d": 2, "a": 3}})
+
+    @pytest.mark.parametrize("spec", ["**params:p", ["**params:p"]])
+    def test_non_string_keys_are_rejected(self, spec):
+        n = node(lambda **kwargs: kwargs, spec, "out")
+        with pytest.raises(TypeError, match="keywords must be strings"):
+            n.run({"params:p": {1: "value"}})
+
+    def test_non_identifier_string_keys_are_supported(self):
+        n = node(lambda **kwargs: kwargs, "**params:p", "out")
+        assert n.run({"params:p": {"not-valid": 3}}) == {"out": {"not-valid": 3}}
+
+    def test_unpacking_before_a_later_positional_input(self):
+        n = node(lambda data, a, b: data + a + b, ["**params:p", "data"], "out")
+        assert n.run({"data": 1, "params:p": {"a": 2, "b": 3}}) == {"out": 6}
+
+    @pytest.mark.parametrize("kind", ["ordinary", "positional_only", "varargs"])
+    def test_empty_unpacked_mapping_without_remaining_named_arguments(self, kind):
+        def ordinary(value):
+            return value
+
+        def positional_only(value, /):
+            return value
+
+        def varargs(*values):
+            return values
+
+        func = {
+            "ordinary": ordinary,
+            "positional_only": positional_only,
+            "varargs": varargs,
+        }[kind]
+        n = node(func, ["data", "**params:extra"], "out")
+        expected = (5,) if kind == "varargs" else 5
+
+        assert n.run({"data": 5, "params:extra": {}}) == {"out": expected}
+        with pytest.raises(TypeError):
+            n.run({"data": 5, "params:extra": {"unexpected": 7}})
+
+    @pytest.mark.parametrize("spec", ["**params:p", ["**params:p"]])
+    def test_run_input_mismatch_error_shows_names_without_prefix(self, spec):
+        n = node(lambda **kwargs: kwargs, spec, "out")
+        with pytest.raises(ValueError, match=r"expected .*params:p") as exc_info:
+            n.run({"x": 1})
+        assert "**" not in str(exc_info.value)
 
 
 class TestNodeComparisons:

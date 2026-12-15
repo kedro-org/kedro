@@ -71,6 +71,9 @@ class Node:
                 the number of arguments in the definition of the provided
                 function. When dict[str, str] is provided, variable names
                 will be mapped to function argument names.
+                Prefix a name with ``**`` (for example ``"**params:model_params"``)
+                to unpack a mapping into keyword arguments of the function.
+                Unpacking is not supported for dict inputs.
             outputs: The name or the list of the names of variables used
                 as outputs of the function. The number of names should match
                 the number of outputs returned by the provided function.
@@ -100,6 +103,10 @@ class Node:
                 d) When the given node name violates the requirements:
                 it must contain only letters, digits, hyphens, underscores
                 and/or fullstops.
+                e) When an input with the ``**`` unpacking prefix is used in
+                dict-form inputs.
+                f) When the name after the ``**`` prefix is empty, starts with
+                whitespace or starts with ``*``.
 
         """
         if not callable(func):
@@ -131,8 +138,17 @@ class Node:
                     raise ValueError(
                         "Unpacking inputs are not supported in dict-form inputs"
                     )
-                if not _strip_unpacking_prefix(_input):
-                    raise ValueError("Unpacking input must name a dataset after '**'")
+                unpacked_name = _strip_unpacking_prefix(_input)
+                if (
+                    not unpacked_name
+                    or unpacked_name[0].isspace()
+                    or unpacked_name.startswith("*")
+                ):
+                    raise ValueError(
+                        f"Unpacking input '{_input}' must name a dataset directly "
+                        f"after '{_UNPACKING_PREFIX}', without whitespace or "
+                        "further '*' characters."
+                    )
             _node_dataset_name_validation(_strip_unpacking_prefix(_input), namespace)
 
         if outputs and not isinstance(outputs, (list | dict | str)):
@@ -397,7 +413,8 @@ class Node:
         the node's function.
 
         Returns:
-            Node input names as a list.
+            Node input names as a list. Unpacked inputs are returned without
+            the ``**`` prefix.
 
         """
         if isinstance(self._inputs, dict):
@@ -580,9 +597,10 @@ class Node:
         return self._func()
 
     def _run_with_one_input(self, inputs: dict[str, Any], node_input: str) -> Any:
-        if len(inputs) != 1 or _strip_unpacking_prefix(node_input) not in inputs:
+        dataset = _strip_unpacking_prefix(node_input)
+        if len(inputs) != 1 or dataset not in inputs:
             raise ValueError(
-                f"Node {self!s} expected one input named '{node_input}', "
+                f"Node {self!s} expected one input named '{dataset}', "
                 f"but got the following {len(inputs)} input(s) instead: "
                 f"{sorted(inputs.keys())}."
             )
@@ -604,11 +622,10 @@ class Node:
     def _run_with_list(self, inputs: dict[str, Any], node_inputs: list[str]) -> Any:
         # Node inputs and provided run inputs should completely overlap,
         # comparing by the dataset names (without any "**" unpacking prefix)
-        if {_strip_unpacking_prefix(name) for name in node_inputs} != set(
-            inputs.keys()
-        ):
+        dataset_names = [_strip_unpacking_prefix(name) for name in node_inputs]
+        if set(dataset_names) != set(inputs.keys()):
             raise ValueError(
-                f"Node {self!s} expected {len(node_inputs)} input(s) {node_inputs}, "
+                f"Node {self!s} expected {len(dataset_names)} input(s) {dataset_names}, "
                 f"but got the following {len(inputs)} input(s) instead: "
                 f"{sorted(inputs.keys())}."
             )
@@ -860,7 +877,10 @@ def node(  # noqa: PLR0913
             to the function. The number of names should match the number of
             arguments in the definition of the provided function. When
             dict[str, str] is provided, variable names will be mapped to
-            function argument names.
+            function argument names. Prefix a name with ``**`` (for example
+            ``"**params:model_params"``) to unpack a mapping into keyword
+            arguments of the function. Unpacking is not supported for dict
+            inputs.
         outputs: The name or the list of the names of variables used as outputs
             to the function. The number of names should match the number of
             outputs returned by the provided function. When dict[str, str]

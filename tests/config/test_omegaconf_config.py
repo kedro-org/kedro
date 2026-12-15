@@ -1600,6 +1600,51 @@ class TestOmegaConfigLoader:
             "filepath": "data/01_raw/companies.csv",
         }
 
+    def test_runtime_params_catalog_dataset_named_like_class_field_allowed(
+        self, tmp_path
+    ):
+        """Datasets named `type` or `dataset` are not class selectors: with a
+        fixed `type`, runtime params in their other fields are allowed."""
+        catalog_config = {
+            name: {
+                "type": "pandas.CSVDataset",
+                "filepath": "${runtime_params:filepath}",
+            }
+            for name in ("type", "dataset")
+        }
+        _write_yaml(tmp_path / _BASE_ENV / "catalog.yml", catalog_config)
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env="",
+            runtime_params={"filepath": "data/01_raw/companies.csv"},
+            restrict_runtime_params_type_selection=True,
+        )
+        assert set(conf["catalog"]) == {"type", "dataset"}
+
+    def test_runtime_params_catalog_dataset_named_type_rejected_on_its_field(
+        self, tmp_path
+    ):
+        """A whole entry named `type` supplied by a runtime param is rejected
+        for its own `type` field, not for its dataset name."""
+        _write_yaml(
+            tmp_path / _BASE_ENV / "catalog.yml",
+            {"type": "${runtime_params:entry}"},
+        )
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env="",
+            runtime_params={"entry": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            restrict_runtime_params_type_selection=True,
+        )
+        with pytest.raises(
+            InterpolationResolutionError,
+            match="Dataset 'type' resolves 'type' to "
+            "'kedro_datasets.pickle.PickleDataset'",
+        ):
+            _ = conf["catalog"]
+
     def test_runtime_params_resolution_with_soft_merge_base_env(self, tmp_path):
         """Test that runtime_params get softly merged with the base environment when soft merge is set
         for parameter merge"""

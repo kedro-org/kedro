@@ -292,7 +292,7 @@ RUNNER_MODULE_ALLOWLIST = ["external_lib.runners"]
 
 #### Dataset type security
 
-A catalog entry's `type` field selects which dataset class Kedro imports and instantiates, so the HTTP server's `params` must never be able to choose it. The server rejects a catalog `type` that resolves through the [`runtime_params` resolver](../configure/how_to_use_templating.md#how-to-override-configuration-with-runtime-parameters-with-the-omegaconfigloader) to a request-supplied value, at any nesting depth, and returns an `InterpolationResolutionError`. This includes a `type` that reaches `runtime_params` through another interpolation, such as `type: "${_chosen}"`, a nested dataset configuration supplied by `params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.
+A catalog entry's `type` field selects which dataset class Kedro imports and instantiates, so the HTTP server's `params` must never be able to choose it. The server rejects a catalog `type` that resolves through the [`runtime_params` resolver](../configure/how_to_use_templating.md#how-to-override-configuration-with-runtime-parameters-with-the-omegaconfigloader) to a request-supplied value, at any nesting depth, and returns an `InterpolationResolutionError`. This includes a `type` that reaches `runtime_params` through another interpolation, such as `type: "${_chosen_type}"`. It also includes a nested dataset configuration or a whole catalog entry supplied by `params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.
 
 This restriction applies only to requests served over HTTP. Using `runtime_params` to select a catalog dataset's `type` remains supported for trusted, non-server use, such as `kedro run --params`.
 
@@ -302,10 +302,13 @@ companies:
   type: "${runtime_params:dataset.type}"
   filepath: data/01_raw/companies.csv
 
-# Rejected over HTTP: `type` reaches runtime_params through another field
+# Rejected over HTTP: `type` reaches runtime_params through a template key
+_chosen_type: "${runtime_params:dataset.type}"
 companies:
-  type: "${companies._chosen}"
-  _chosen: "${runtime_params:dataset.type}"
+  type: "${_chosen_type}"
+
+# Rejected over HTTP: params supply the whole catalog entry, including its `type`
+companies: "${runtime_params:dataset}"
 
 # Rejected over HTTP: a string `dataset` selects the class of each partition
 companies:

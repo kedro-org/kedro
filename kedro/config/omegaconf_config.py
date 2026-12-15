@@ -557,7 +557,10 @@ class OmegaConfigLoader(AbstractConfigLoader):
         else:
             return
         for key, value in items:
-            if key == "type" or (key == "dataset" and isinstance(value, str)):
+            # Top-level keys are dataset names, not class selectors.
+            if path and (
+                key == "type" or (key == "dataset" and isinstance(value, str))
+            ):
                 yield (*path, key)
             yield from OmegaConfigLoader._iter_class_selecting_fields(
                 value, (*path, key)

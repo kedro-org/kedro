@@ -1126,8 +1126,29 @@ class TestLazyOmegaConfigLoader:
                 }
             },
             {"dataset": {"type": "CachedDataset", "dataset": "${runtime_params:ds}"}},
+            {
+                "_chosen_type": "${runtime_params:dataset_type}",
+                "dataset": {"type": "${_chosen_type}"},
+            },
+            {
+                "dataset": {
+                    "type": "my_project.datasets.MultiDataset",
+                    "datasets": [
+                        {"type": "MemoryDataset"},
+                        {"type": "${runtime_params:dataset_type}"},
+                    ],
+                }
+            },
+            {"dataset": "${runtime_params:ds}"},
         ],
-        ids=["indirection", "string-dataset", "whole-nested-dataset"],
+        ids=[
+            "indirection",
+            "string-dataset",
+            "whole-nested-dataset",
+            "top-level-template",
+            "list-of-datasets",
+            "whole-entry",
+        ],
     )
     def test_catalog_type_guard_rejects_indirect_selection(
         self, tmp_path: Path, catalog_config: dict
@@ -1144,6 +1165,68 @@ class TestLazyOmegaConfigLoader:
 
         with pytest.raises(InterpolationResolutionError, match="not permitted"):
             _ = loader["catalog"]
+
+    @pytest.mark.parametrize(
+        "catalog_config,expected",
+        [
+            (
+                {
+                    "dataset": {
+                        "type": "${runtime_params:dataset_type, MemoryDataset}",
+                        "filepath": "${runtime_params:filepath}",
+                    }
+                },
+                {"dataset": {"type": "MemoryDataset", "filepath": "data.csv"}},
+            ),
+            (
+                {
+                    "{namespace}.dataset": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/{namespace}/${runtime_params:filepath}",
+                    }
+                },
+                {
+                    "{namespace}.dataset": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/{namespace}/data.csv",
+                    }
+                },
+            ),
+        ],
+        ids=["default-fallback", "factory-pattern"],
+    )
+    def test_catalog_type_guard_allows_runtime_params_outside_class_fields(
+        self, tmp_path: Path, catalog_config: dict, expected: dict
+    ) -> None:
+        _write_yaml(tmp_path / "base" / "catalog.yml", catalog_config)
+        loader = _loader(
+            tmp_path, restrict_runtime_params_type_selection=True
+        ).with_runtime_params({"filepath": "data.csv"})
+
+        assert loader["catalog"] == expected
+
+    def test_catalog_type_guard_hits_isolated_between_run_views(
+        self, tmp_path: Path
+    ) -> None:
+        """A rejected run view does not leak runtime param hits into another."""
+        _write_yaml(
+            tmp_path / "base" / "catalog.yml",
+            {
+                "dataset": {
+                    "type": "${runtime_params:dataset_type, MemoryDataset}",
+                    "filepath": "${runtime_params:filepath, data.csv}",
+                }
+            },
+        )
+        loader = _loader(tmp_path, restrict_runtime_params_type_selection=True)
+        rejected = loader.with_runtime_params({"dataset_type": "MemoryDataset"})
+        allowed = loader.with_runtime_params({"filepath": "other.csv"})
+
+        with pytest.raises(InterpolationResolutionError, match="not permitted"):
+            _ = rejected["catalog"]
+        assert allowed["catalog"] == {
+            "dataset": {"type": "MemoryDataset", "filepath": "other.csv"}
+        }
 
     def test_run_view_can_override_catalog_type_guard(self, tmp_path: Path) -> None:
         _write_yaml(

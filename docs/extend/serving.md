@@ -319,6 +319,24 @@ companies:
   filepath: "${runtime_params:folder, 'data/01_raw'}/companies.csv"
 ```
 
+The check is strict. A whole dictionary from `params` that contains a key named `type` is rejected, even when that key does not select a dataset class. Kedro cannot tell which arguments a dataset uses to choose a class, so it treats every `type` key the same way. To avoid this, take individual values from `params` instead of whole dictionaries:
+
+```yaml
+# Rejected over HTTP: `load_args` comes from params and contains a `type` key,
+# for example {"dtype": {"type": "str"}}
+companies:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/companies.csv
+  load_args: "${runtime_params:load_args}"
+
+# Accepted: each value is taken from params individually
+companies:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/companies.csv
+  load_args:
+    sep: "${runtime_params:load_args.sep}"
+```
+
 ### Interactive API reference
 
 When the server is running, [FastAPI](https://fastapi.tiangolo.com/) automatically generates interactive API documentation at `http://127.0.0.1:8000/docs`. This page lists all available endpoints, their request and response schemas, and lets you try them out directly in the browser.

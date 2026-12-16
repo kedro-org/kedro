@@ -1109,6 +1109,7 @@ class TestLazyOmegaConfigLoader:
         with pytest.raises(InterpolationResolutionError, match="not permitted"):
             loader["catalog"]
 
+    @pytest.mark.parametrize("scope", ["environment", "merged"])
     @pytest.mark.parametrize(
         "catalog_config",
         [
@@ -1116,6 +1117,24 @@ class TestLazyOmegaConfigLoader:
                 "dataset": {
                     "type": "${dataset._chosen}",
                     "_chosen": "${runtime_params:dataset_type}",
+                }
+            },
+            {
+                "_chosen_type": "${runtime_params:dataset_type}",
+                "dataset": {"type": "${_chosen_type}"},
+            },
+            {
+                "helper": {
+                    "type": "MemoryDataset",
+                    "note": "${runtime_params:dataset_type}",
+                },
+                "dataset": {"type": "${helper.note}"},
+            },
+            {
+                "dataset": {
+                    "type": "CachedDataset",
+                    "_chosen": "${runtime_params:dataset_type}",
+                    "dataset": {"type": "${dataset._chosen}"},
                 }
             },
             {
@@ -1127,10 +1146,6 @@ class TestLazyOmegaConfigLoader:
             },
             {"dataset": {"type": "CachedDataset", "dataset": "${runtime_params:ds}"}},
             {
-                "_chosen_type": "${runtime_params:dataset_type}",
-                "dataset": {"type": "${_chosen_type}"},
-            },
-            {
                 "dataset": {
                     "type": "my_project.datasets.MultiDataset",
                     "datasets": [
@@ -1140,43 +1155,66 @@ class TestLazyOmegaConfigLoader:
                 }
             },
             {"dataset": "${runtime_params:ds}"},
+            {
+                "dataset": {
+                    "type": "pandas.CSVDataset",
+                    "filepath": "data.csv",
+                    "load_args": "${runtime_params:load_args}",
+                }
+            },
         ],
         ids=[
-            "indirection",
+            "sibling-field",
+            "top-level-template",
+            "other-dataset-field",
+            "nested-wrapper-field",
             "string-dataset",
             "whole-nested-dataset",
-            "top-level-template",
             "list-of-datasets",
             "whole-entry",
+            "whole-dict-with-nested-type",
         ],
     )
     def test_catalog_type_guard_rejects_indirect_selection(
-        self, tmp_path: Path, catalog_config: dict
+        self, tmp_path: Path, catalog_config: dict, scope: str
     ) -> None:
         _write_yaml(tmp_path / "base" / "catalog.yml", catalog_config)
         loader = _loader(
-            tmp_path, restrict_runtime_params_type_selection=True
+            tmp_path, scope, restrict_runtime_params_type_selection=True
         ).with_runtime_params(
             {
                 "dataset_type": "kedro_datasets.pickle.PickleDataset",
                 "ds": {"type": "kedro_datasets.pickle.PickleDataset"},
+                "load_args": {"dtype": {"type": "str"}},
             }
         )
 
         with pytest.raises(InterpolationResolutionError, match="not permitted"):
             _ = loader["catalog"]
 
+    @pytest.mark.parametrize("scope", ["environment", "merged"])
     @pytest.mark.parametrize(
         "catalog_config,expected",
         [
             (
                 {
-                    "dataset": {
-                        "type": "${runtime_params:dataset_type, MemoryDataset}",
+                    "_csv": {
+                        "type": "pandas.CSVDataset",
                         "filepath": "${runtime_params:filepath}",
-                    }
+                    },
+                    "dataset": "${_csv}",
                 },
-                {"dataset": {"type": "MemoryDataset", "filepath": "data.csv"}},
+                {"dataset": {"type": "pandas.CSVDataset", "filepath": "data.csv"}},
+            ),
+            (
+                {
+                    "_paths": {"a": "a.csv", "b": "b.csv"},
+                    "dataset": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "${_paths.${runtime_params:which}}",
+                    },
+                },
+                {"dataset": {"type": "pandas.CSVDataset", "filepath": "b.csv"}},
             ),
             (
                 {
@@ -1192,23 +1230,111 @@ class TestLazyOmegaConfigLoader:
                     }
                 },
             ),
+            (
+                {
+                    "dataset": {
+                        "type": "partitions.PartitionedDataset",
+                        "path": "${runtime_params:filepath}",
+                        "dataset": {"type": "pandas.CSVDataset"},
+                    }
+                },
+                {
+                    "dataset": {
+                        "type": "partitions.PartitionedDataset",
+                        "path": "data.csv",
+                        "dataset": {"type": "pandas.CSVDataset"},
+                    }
+                },
+            ),
+            (
+                {
+                    "dataset": {
+                        "type": "${runtime_params:dataset_type, MemoryDataset}",
+                        "filepath": "${runtime_params:filepath}",
+                    }
+                },
+                {"dataset": {"type": "MemoryDataset", "filepath": "data.csv"}},
+            ),
+            (
+                {
+                    "dataset": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data.csv",
+                        "load_args": {"sep": "${runtime_params:load_args.sep}"},
+                    }
+                },
+                {
+                    "dataset": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data.csv",
+                        "load_args": {"sep": ";"},
+                    }
+                },
+            ),
+            (
+                {
+                    name: {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "${runtime_params:filepath}",
+                    }
+                    for name in ("type", "dataset")
+                },
+                {
+                    name: {"type": "pandas.CSVDataset", "filepath": "data.csv"}
+                    for name in ("type", "dataset")
+                },
+            ),
         ],
-        ids=["default-fallback", "factory-pattern"],
+        ids=[
+            "template-filepath",
+            "path-selection-outside-type",
+            "factory-pattern",
+            "partitioned-dict-dataset",
+            "default-fallback",
+            "leaf-value-in-dict",
+            "dataset-named-like-class-field",
+        ],
     )
     def test_catalog_type_guard_allows_runtime_params_outside_class_fields(
-        self, tmp_path: Path, catalog_config: dict, expected: dict
+        self, tmp_path: Path, catalog_config: dict, expected: dict, scope: str
     ) -> None:
         _write_yaml(tmp_path / "base" / "catalog.yml", catalog_config)
         loader = _loader(
-            tmp_path, restrict_runtime_params_type_selection=True
-        ).with_runtime_params({"filepath": "data.csv"})
+            tmp_path, scope, restrict_runtime_params_type_selection=True
+        ).with_runtime_params(
+            {"filepath": "data.csv", "which": "b", "load_args": {"sep": ";"}}
+        )
 
         assert loader["catalog"] == expected
 
-    def test_catalog_type_guard_hits_isolated_between_run_views(
-        self, tmp_path: Path
+    @pytest.mark.parametrize("scope", ["environment", "merged"])
+    def test_catalog_type_guard_rejects_dataset_named_type_on_its_field(
+        self, tmp_path: Path, scope: str
     ) -> None:
-        """A rejected run view does not leak runtime param hits into another."""
+        """A whole entry named `type` is rejected for its own `type` field,
+        not for its dataset name."""
+        _write_yaml(
+            tmp_path / "base" / "catalog.yml", {"type": "${runtime_params:entry}"}
+        )
+        loader = _loader(
+            tmp_path, scope, restrict_runtime_params_type_selection=True
+        ).with_runtime_params(
+            {"entry": {"type": "kedro_datasets.pickle.PickleDataset"}}
+        )
+
+        with pytest.raises(
+            InterpolationResolutionError,
+            match="Dataset 'type' resolves 'type' to "
+            "'kedro_datasets.pickle.PickleDataset'",
+        ):
+            _ = loader["catalog"]
+
+    @pytest.mark.parametrize("scope", ["environment", "merged"])
+    def test_catalog_type_guard_hits_isolated_between_run_views(
+        self, tmp_path: Path, scope: str
+    ) -> None:
+        """A rejected run view does not leak runtime param hits into another,
+        or into the next resolution of the same view."""
         _write_yaml(
             tmp_path / "base" / "catalog.yml",
             {
@@ -1218,15 +1344,17 @@ class TestLazyOmegaConfigLoader:
                 }
             },
         )
-        loader = _loader(tmp_path, restrict_runtime_params_type_selection=True)
+        loader = _loader(tmp_path, scope, restrict_runtime_params_type_selection=True)
         rejected = loader.with_runtime_params({"dataset_type": "MemoryDataset"})
         allowed = loader.with_runtime_params({"filepath": "other.csv"})
 
-        with pytest.raises(InterpolationResolutionError, match="not permitted"):
-            _ = rejected["catalog"]
-        assert allowed["catalog"] == {
-            "dataset": {"type": "MemoryDataset", "filepath": "other.csv"}
-        }
+        for _ in range(2):
+            with pytest.raises(InterpolationResolutionError, match="not permitted"):
+                _ = rejected["catalog"]
+            assert allowed["catalog"] == {
+                "dataset": {"type": "MemoryDataset", "filepath": "other.csv"}
+            }
+        assert loader._runtime_params_hits == set()
 
     def test_run_view_can_override_catalog_type_guard(self, tmp_path: Path) -> None:
         _write_yaml(

@@ -1479,6 +1479,18 @@ class TestOmegaConfigLoader:
                 {"companies": "${runtime_params:dataset}"},
                 {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
             ),
+            # strict by design: a whole dict from a runtime param containing a
+            # `type` key is rejected, even if that key doesn't select a class
+            (
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/01_raw/companies.csv",
+                        "load_args": "${runtime_params:load_args}",
+                    }
+                },
+                {"load_args": {"dtype": {"type": "str"}}},
+            ),
         ],
         ids=[
             "sibling-field",
@@ -1489,6 +1501,7 @@ class TestOmegaConfigLoader:
             "whole-nested-dataset",
             "list-of-datasets",
             "whole-entry",
+            "whole-dict-with-nested-type",
         ],
     )
     def test_runtime_params_catalog_type_indirection_restricted(
@@ -1509,7 +1522,7 @@ class TestOmegaConfigLoader:
             _ = conf["catalog"]
 
     @pytest.mark.parametrize(
-        "catalog_config,runtime_params",
+        "catalog_config,runtime_params,expected",
         [
             # runtime params only in non-class fields, incl. through a template
             (
@@ -1521,6 +1534,12 @@ class TestOmegaConfigLoader:
                     "companies": "${_csv}",
                 },
                 {"date": "2026-12-14"},
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/2026-12-14.csv",
+                    }
+                },
             ),
             # runtime param picks a config path outside the class field
             (
@@ -1532,6 +1551,7 @@ class TestOmegaConfigLoader:
                     },
                 },
                 {"which": "b"},
+                {"companies": {"type": "pandas.CSVDataset", "filepath": "b.csv"}},
             ),
             # dataset factory pattern names contain dots
             (
@@ -1542,6 +1562,12 @@ class TestOmegaConfigLoader:
                     }
                 },
                 {"date": "2026-12-14"},
+                {
+                    "{namespace}.companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/{namespace}/2026-12-14.csv",
+                    }
+                },
             ),
             # PartitionedDataset with a dict `dataset` and a runtime param path
             (
@@ -1553,6 +1579,31 @@ class TestOmegaConfigLoader:
                     }
                 },
                 {"path": "data/01_raw/companies"},
+                {
+                    "companies": {
+                        "type": "partitions.PartitionedDataset",
+                        "path": "data/01_raw/companies",
+                        "dataset": {"type": "pandas.CSVDataset"},
+                    }
+                },
+            ),
+            # the documented workaround: individual values, not a whole dict
+            (
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/01_raw/companies.csv",
+                        "load_args": {"sep": "${runtime_params:load_args.sep}"},
+                    }
+                },
+                {"load_args": {"sep": ";"}},
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/01_raw/companies.csv",
+                        "load_args": {"sep": ";"},
+                    }
+                },
             ),
         ],
         ids=[
@@ -1560,10 +1611,11 @@ class TestOmegaConfigLoader:
             "path-selection-outside-type",
             "factory-pattern",
             "partitioned-dict-dataset",
+            "leaf-value-in-dict",
         ],
     )
     def test_runtime_params_outside_catalog_type_allowed_restricted(
-        self, tmp_path, catalog_config, runtime_params
+        self, tmp_path, catalog_config, runtime_params, expected
     ):
         """Runtime params that don't reach a class-selecting field are still
         allowed when restrict_runtime_params_type_selection is set."""
@@ -1575,8 +1627,7 @@ class TestOmegaConfigLoader:
             runtime_params=runtime_params,
             restrict_runtime_params_type_selection=True,
         )
-        catalog = conf["catalog"]
-        assert all(not name.startswith("_") for name in catalog)
+        assert conf["catalog"] == expected
 
     def test_runtime_params_catalog_type_default_fallback_restricted(self, tmp_path):
         """A `type` whose `runtime_params:` reference falls back to its default

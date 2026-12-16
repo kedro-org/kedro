@@ -1397,11 +1397,304 @@ class TestOmegaConfigLoader:
         with pytest.raises(InterpolationResolutionError, match="not permitted"):
             _ = conf["catalog"]
 
-    def test_iter_nested_dicts_with_non_dict_raw_node(self):
-        """`_iter_nested_dicts` returns immediately for a non-dict raw_node --
-        covers the base case when a catalog entry's raw value isn't a dict
-        (e.g. a top-level metadata key)."""
-        assert list(OmegaConfigLoader._iter_nested_dicts("not a dict", {})) == []
+    @pytest.mark.parametrize(
+        "catalog_config,runtime_params",
+        [
+            # `type` interpolates a sibling field that reads runtime_params
+            (
+                {
+                    "companies": {
+                        "type": "${companies._chosen}",
+                        "_chosen": "${runtime_params:dataset.type}",
+                    }
+                },
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # `type` interpolates a top-level template key
+            (
+                {
+                    "_chosen_type": "${runtime_params:dataset.type}",
+                    "companies": {"type": "${_chosen_type}"},
+                },
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # `type` interpolates another dataset's field
+            (
+                {
+                    "helper": {
+                        "type": "MemoryDataset",
+                        "note": "${runtime_params:dataset.type}",
+                    },
+                    "companies": {"type": "${helper.note}"},
+                },
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # nested `type` interpolates a field of the wrapper
+            (
+                {
+                    "companies": {
+                        "type": "CachedDataset",
+                        "_chosen": "${runtime_params:dataset.type}",
+                        "dataset": {"type": "${companies._chosen}"},
+                    }
+                },
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # string `dataset`, which PartitionedDataset treats as a `type`
+            (
+                {
+                    "companies": {
+                        "type": "partitions.PartitionedDataset",
+                        "path": "data/01_raw/companies",
+                        "dataset": "${runtime_params:dataset.type}",
+                    }
+                },
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # a runtime param supplying a whole nested dataset config
+            (
+                {
+                    "companies": {
+                        "type": "CachedDataset",
+                        "dataset": "${runtime_params:dataset}",
+                    }
+                },
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # `type` inside a list of nested dataset configs
+            (
+                {
+                    "companies": {
+                        "type": "my_project.datasets.MultiDataset",
+                        "datasets": [
+                            {"type": "MemoryDataset"},
+                            {"type": "${runtime_params:dataset.type}"},
+                        ],
+                    }
+                },
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # a runtime param supplying a whole catalog entry
+            (
+                {"companies": "${runtime_params:dataset}"},
+                {"dataset": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            ),
+            # strict by design: a whole dict from a runtime param containing a
+            # `type` key is rejected, even if that key doesn't select a class
+            (
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/01_raw/companies.csv",
+                        "load_args": "${runtime_params:load_args}",
+                    }
+                },
+                {"load_args": {"dtype": {"type": "str"}}},
+            ),
+        ],
+        ids=[
+            "sibling-field",
+            "top-level-template",
+            "other-dataset-field",
+            "nested-wrapper-field",
+            "string-dataset",
+            "whole-nested-dataset",
+            "list-of-datasets",
+            "whole-entry",
+            "whole-dict-with-nested-type",
+        ],
+    )
+    def test_runtime_params_catalog_type_indirection_restricted(
+        self, tmp_path, catalog_config, runtime_params
+    ):
+        """A dataset class selected by runtime params through interpolation,
+        a whole dict, or a string `dataset` field is rejected, not just a
+        `type` that calls `runtime_params:` directly."""
+        _write_yaml(tmp_path / _BASE_ENV / "catalog.yml", catalog_config)
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env="",
+            runtime_params=runtime_params,
+            restrict_runtime_params_type_selection=True,
+        )
+        with pytest.raises(InterpolationResolutionError, match="not permitted"):
+            _ = conf["catalog"]
+
+    @pytest.mark.parametrize(
+        "catalog_config,runtime_params,expected",
+        [
+            # runtime params only in non-class fields, incl. through a template
+            (
+                {
+                    "_csv": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/${runtime_params:date}.csv",
+                    },
+                    "companies": "${_csv}",
+                },
+                {"date": "2026-12-14"},
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/2026-12-14.csv",
+                    }
+                },
+            ),
+            # runtime param picks a config path outside the class field
+            (
+                {
+                    "_paths": {"a": "a.csv", "b": "b.csv"},
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "${_paths.${runtime_params:which}}",
+                    },
+                },
+                {"which": "b"},
+                {"companies": {"type": "pandas.CSVDataset", "filepath": "b.csv"}},
+            ),
+            # dataset factory pattern names contain dots
+            (
+                {
+                    "{namespace}.companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/{namespace}/${runtime_params:date}.csv",
+                    }
+                },
+                {"date": "2026-12-14"},
+                {
+                    "{namespace}.companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/{namespace}/2026-12-14.csv",
+                    }
+                },
+            ),
+            # PartitionedDataset with a dict `dataset` and a runtime param path
+            (
+                {
+                    "companies": {
+                        "type": "partitions.PartitionedDataset",
+                        "path": "${runtime_params:path}",
+                        "dataset": {"type": "pandas.CSVDataset"},
+                    }
+                },
+                {"path": "data/01_raw/companies"},
+                {
+                    "companies": {
+                        "type": "partitions.PartitionedDataset",
+                        "path": "data/01_raw/companies",
+                        "dataset": {"type": "pandas.CSVDataset"},
+                    }
+                },
+            ),
+            # the documented workaround: individual values, not a whole dict
+            (
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/01_raw/companies.csv",
+                        "load_args": {"sep": "${runtime_params:load_args.sep}"},
+                    }
+                },
+                {"load_args": {"sep": ";"}},
+                {
+                    "companies": {
+                        "type": "pandas.CSVDataset",
+                        "filepath": "data/01_raw/companies.csv",
+                        "load_args": {"sep": ";"},
+                    }
+                },
+            ),
+        ],
+        ids=[
+            "template-filepath",
+            "path-selection-outside-type",
+            "factory-pattern",
+            "partitioned-dict-dataset",
+            "leaf-value-in-dict",
+        ],
+    )
+    def test_runtime_params_outside_catalog_type_allowed_restricted(
+        self, tmp_path, catalog_config, runtime_params, expected
+    ):
+        """Runtime params that don't reach a class-selecting field are still
+        allowed when restrict_runtime_params_type_selection is set."""
+        _write_yaml(tmp_path / _BASE_ENV / "catalog.yml", catalog_config)
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env="",
+            runtime_params=runtime_params,
+            restrict_runtime_params_type_selection=True,
+        )
+        assert conf["catalog"] == expected
+
+    def test_runtime_params_catalog_type_default_fallback_restricted(self, tmp_path):
+        """A `type` whose `runtime_params:` reference falls back to its default
+        is allowed, even when other fields use actual runtime params."""
+        catalog_config = {
+            "companies": {
+                "type": "${runtime_params:dataset.type, pandas.CSVDataset}",
+                "filepath": "${runtime_params:filepath}",
+            }
+        }
+        _write_yaml(tmp_path / _BASE_ENV / "catalog.yml", catalog_config)
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env="",
+            runtime_params={"filepath": "data/01_raw/companies.csv"},
+            restrict_runtime_params_type_selection=True,
+        )
+        assert conf["catalog"]["companies"] == {
+            "type": "pandas.CSVDataset",
+            "filepath": "data/01_raw/companies.csv",
+        }
+
+    def test_runtime_params_catalog_dataset_named_like_class_field_allowed(
+        self, tmp_path
+    ):
+        """Datasets named `type` or `dataset` are not class selectors: with a
+        fixed `type`, runtime params in their other fields are allowed."""
+        catalog_config = {
+            name: {
+                "type": "pandas.CSVDataset",
+                "filepath": "${runtime_params:filepath}",
+            }
+            for name in ("type", "dataset")
+        }
+        _write_yaml(tmp_path / _BASE_ENV / "catalog.yml", catalog_config)
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env="",
+            runtime_params={"filepath": "data/01_raw/companies.csv"},
+            restrict_runtime_params_type_selection=True,
+        )
+        assert set(conf["catalog"]) == {"type", "dataset"}
+
+    def test_runtime_params_catalog_dataset_named_type_rejected_on_its_field(
+        self, tmp_path
+    ):
+        """A whole entry named `type` supplied by a runtime param is rejected
+        for its own `type` field, not for its dataset name."""
+        _write_yaml(
+            tmp_path / _BASE_ENV / "catalog.yml",
+            {"type": "${runtime_params:entry}"},
+        )
+        conf = OmegaConfigLoader(
+            tmp_path,
+            base_env=_BASE_ENV,
+            default_run_env="",
+            runtime_params={"entry": {"type": "kedro_datasets.pickle.PickleDataset"}},
+            restrict_runtime_params_type_selection=True,
+        )
+        with pytest.raises(
+            InterpolationResolutionError,
+            match="Dataset 'type' resolves 'type' to "
+            "'kedro_datasets.pickle.PickleDataset'",
+        ):
+            _ = conf["catalog"]
 
     def test_runtime_params_resolution_with_soft_merge_base_env(self, tmp_path):
         """Test that runtime_params get softly merged with the base environment when soft merge is set

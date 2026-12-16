@@ -4,7 +4,16 @@
 
 ## Bug fixes and other changes
 
+## Security hardening
+
+- The HTTP server's restriction on `runtime_params` selecting a catalog dataset's class now also covers a `type` that reaches `runtime_params` through another interpolation (for example, `type: "${_chosen_type}"`), a nested dataset configuration or a whole catalog entry supplied by `runtime_params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.
+- Over HTTP, a whole dictionary supplied by `runtime_params` that contains a key named `type` is now rejected, even when that key does not select a dataset class (for example, `load_args: "${runtime_params:load_args}"` with a `dtype` containing a `type` key). Take individual values from `runtime_params` instead, for example `${runtime_params:load_args.sep}`.
+
+Thanks to [mamba666uyee](https://github.com/mamba666uyee) for reporting this issue.
+
 ## Documentation changes
+
+- Documented that the HTTP server's dataset type restriction also covers `runtime_params` reached through interpolation, whole dictionaries or catalog entries, and string `dataset` fields, and how to pass individual values instead of whole dictionaries.
 
 ## Community contributions
 

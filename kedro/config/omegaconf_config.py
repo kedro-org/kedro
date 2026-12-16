@@ -46,15 +46,6 @@ def _register_resolver(*args: Any, **kwargs: Any) -> None:
         OmegaConf.register_new_resolver(*args, **kwargs)
 
 
-# Marks a dataset's `type` field as resolved through the `runtime_params:`
-# resolver, e.g. `type: "${runtime_params:dataset.type}"`.
-_RUNTIME_PARAMS_MARKER = "runtime_params:"
-# Extracts the variable path passed to the `runtime_params:` resolver, e.g.
-# "dataset.type" from `${runtime_params:dataset.type}` or
-# `${runtime_params:dataset.type, 'MemoryDataset'}`.
-_RUNTIME_PARAMS_VARIABLE_RE = re.compile(r"\$\{runtime_params:\s*([^,}]+)")
-
-
 class MergeStrategies(Enum):
     SOFT = auto()
     DESTRUCTIVE = auto()
@@ -164,12 +155,14 @@ class OmegaConfigLoader(AbstractConfigLoader):
                 The accepted merging strategies are `soft` and `destructive`. Defaults to `destructive`.
             ignore_hidden: A boolean flag that determines whether hidden files and directories should be
                 ignored when loading configuration files. If True, ignore hidden files and files in hidden directories.
-            restrict_runtime_params_type_selection: When True, a catalog dataset's `type` is not
-                allowed to resolve through the `runtime_params:` resolver (e.g. `type:
-                "${runtime_params:dataset.type}"`) at all -- `runtime_params` must not be able to
-                choose which class gets dynamically imported and instantiated. Defaults to False,
-                since `runtime_params` is normally supplied by a trusted caller (e.g. `kedro run
-                --params`). Callers that construct this loader with `runtime_params` sourced from
+            restrict_runtime_params_type_selection: When True, `runtime_params` must not
+                select which dataset class is instantiated. A `type` or string `dataset`
+                field that resolves to a runtime param value, directly, through
+                interpolation, or from a whole dictionary or catalog entry, raises
+                `InterpolationResolutionError` when the catalog is resolved. Values that
+                fall back to a resolver default are allowed. Defaults to False, since
+                `runtime_params` is normally supplied by a trusted caller (e.g. `kedro run
+                --params`). Callers that construct this loader with `runtime_params` from
                 an untrusted caller (e.g. an HTTP request body) must pass True.
         """
         self.ignore_hidden = ignore_hidden
@@ -513,78 +506,67 @@ class OmegaConfigLoader(AbstractConfigLoader):
         aggregate_config: Iterable[DictConfig],
         merged_config_container: dict[str, Any],
     ) -> None:
-        """Reject a dataset ``type`` that resolves through ``runtime_params:``,
-        when ``self.restrict_runtime_params_type_selection`` is set.
+        """Reject a dataset class selected through ``runtime_params:``, when
+        ``self.restrict_runtime_params_type_selection`` is set.
 
         ``type`` selects the class Kedro dynamically imports and instantiates,
         so letting untrusted runtime params choose it allows arbitrary
         importable ``AbstractDataset`` subclasses, including ones with side
         effects on load (e.g. ``kedro_datasets.pickle.PickleDataset``).
-        Checked at every nesting depth to also cover wrapper datasets such as
-        ``CachedDataset`` and ``PartitionedDataset``.
+
+        Each class-selecting field of the *resolved* catalog is re-resolved on
+        its own, and rejected if that read an actual runtime param value. This
+        follows interpolation chains (``type: ${_chosen}``), whole dicts
+        supplied by a runtime param, and string ``dataset`` fields of wrapper
+        datasets such as ``PartitionedDataset``, at any nesting depth. A
+        ``runtime_params:`` reference that falls back to its default value is
+        not a runtime param hit, so it is allowed.
         """
-        if not self.restrict_runtime_params_type_selection:
+        # No runtime param was used while resolving the catalog: nothing to check.
+        if not self.restrict_runtime_params_type_selection or not (
+            self._runtime_params_hits
+        ):
             return
 
-        raw_container = OmegaConf.to_container(
-            OmegaConf.unsafe_merge(*aggregate_config), resolve=False
-        )
-
-        for dataset_name, raw_entry in raw_container.items():
-            resolved_entry = merged_config_container.get(dataset_name)
-            for raw_node, resolved_node in self._iter_nested_dicts(
-                raw_entry, resolved_entry
-            ):
-                raw_type = raw_node.get("type")
-                if (
-                    not isinstance(raw_type, str)
-                    or _RUNTIME_PARAMS_MARKER not in raw_type
-                ):
-                    continue
-
-                # A `type` string can reference `runtime_params:` more than
-                # once (e.g. concatenated resolver calls); treat it as
-                # attacker-influenced if *any* of them actually hit a
-                # runtime_params value.
-                variables = [
-                    v.strip() for v in _RUNTIME_PARAMS_VARIABLE_RE.findall(raw_type)
-                ]
-                if not variables or not any(
-                    v in self._runtime_params_hits for v in variables
-                ):
-                    # `runtime_params:` appears in the raw string, but no
-                    # actual runtime_params value was used for it -- it fell
-                    # back to a resolver default (e.g. a `globals:` value), so
-                    # it isn't attacker-influenced.
-                    continue
-
-                resolved_type = resolved_node.get("type")
+        merged_config = OmegaConf.unsafe_merge(*aggregate_config)
+        for path in self._iter_class_selecting_fields(merged_config_container):
+            self._runtime_params_hits = set()
+            node = merged_config
+            # Walk key by key: dataset names may contain dots.
+            for key in path:
+                node = node[key]
+            if self._runtime_params_hits:
                 raise InterpolationResolutionError(
-                    f"Dataset '{dataset_name}' resolves a 'type' field via "
-                    f"the 'runtime_params:' resolver to '{resolved_type}', "
-                    "which is not permitted. Runtime parameters must not "
-                    "select which dataset class is instantiated, at any "
-                    "nesting depth."
+                    f"Dataset '{path[0]}' resolves '{'.'.join(map(str, path[1:]))}' "
+                    f"to '{node}' using the 'runtime_params:' resolver, which is "
+                    "not permitted. Runtime parameters must not select which "
+                    "dataset class is instantiated, at any nesting depth."
                 )
 
     @staticmethod
-    def _iter_nested_dicts(
-        raw_node: Any, resolved_node: Any
-    ) -> typing.Generator[tuple[dict, dict], None, None]:
-        """Yield ``(raw_node, resolved_node)`` for ``raw_node`` and every dict
-        nested within it, pairing each with the corresponding resolved
-        sub-tree by key so callers can compare a field's raw (unresolved) and
-        resolved values at any depth.
+    def _iter_class_selecting_fields(
+        node: Any, path: tuple = ()
+    ) -> typing.Generator[tuple, None, None]:
+        """Yield the key path of every field in a resolved catalog that selects
+        a dataset class: ``type`` at any depth, and a string ``dataset`` (which
+        wrapper datasets such as ``PartitionedDataset`` treat as a ``type``).
         """
-        if not isinstance(raw_node, dict):
+        items: Iterable[tuple[Any, Any]]
+        if isinstance(node, dict):
+            items = node.items()
+        elif isinstance(node, list):
+            items = enumerate(node)
+        else:
             return
-        resolved_node = resolved_node if isinstance(resolved_node, dict) else {}
-        yield raw_node, resolved_node
-        for key, raw_value in raw_node.items():
-            if isinstance(raw_value, dict):
-                yield from OmegaConfigLoader._iter_nested_dicts(
-                    raw_value, resolved_node.get(key)
-                )
+        for key, value in items:
+            # Top-level keys are dataset names, not class selectors.
+            if path and (
+                key == "type" or (key == "dataset" and isinstance(value, str))
+            ):
+                yield (*path, key)
+            yield from OmegaConfigLoader._iter_class_selecting_fields(
+                value, (*path, key)
+            )
 
     @staticmethod
     def _initialise_filesystem_and_protocol(

@@ -155,12 +155,14 @@ class OmegaConfigLoader(AbstractConfigLoader):
                 The accepted merging strategies are `soft` and `destructive`. Defaults to `destructive`.
             ignore_hidden: A boolean flag that determines whether hidden files and directories should be
                 ignored when loading configuration files. If True, ignore hidden files and files in hidden directories.
-            restrict_runtime_params_type_selection: When True, a catalog dataset's `type` is not
-                allowed to resolve through the `runtime_params:` resolver (e.g. `type:
-                "${runtime_params:dataset.type}"`) at all -- `runtime_params` must not be able to
-                choose which class gets dynamically imported and instantiated. Defaults to False,
-                since `runtime_params` is normally supplied by a trusted caller (e.g. `kedro run
-                --params`). Callers that construct this loader with `runtime_params` sourced from
+            restrict_runtime_params_type_selection: When True, `runtime_params` must not
+                select which dataset class is instantiated. A `type` or string `dataset`
+                field that resolves to a runtime param value, directly, through
+                interpolation, or from a whole dictionary or catalog entry, raises
+                `InterpolationResolutionError` when the catalog is resolved. Values that
+                fall back to a resolver default are allowed. Defaults to False, since
+                `runtime_params` is normally supplied by a trusted caller (e.g. `kedro run
+                --params`). Callers that construct this loader with `runtime_params` from
                 an untrusted caller (e.g. an HTTP request body) must pass True.
         """
         self.ignore_hidden = ignore_hidden

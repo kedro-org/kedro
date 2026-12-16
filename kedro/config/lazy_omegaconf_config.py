@@ -131,9 +131,14 @@ class LazyOmegaConfigLoader(OmegaConfigLoader):
             merge_strategy: Per-key merge strategies: ``"soft"`` or
                 ``"destructive"``. Defaults to ``"destructive"``.
             ignore_hidden: Ignore hidden files and directories. Defaults to True.
-            restrict_runtime_params_type_selection: Reject catalog dataset types
-                resolved through ``runtime_params``. Defaults to False.
-                Set to True for runtime parameters from untrusted callers.
+            restrict_runtime_params_type_selection: When True, ``runtime_params``
+                must not select which dataset class is instantiated. A ``type`` or
+                string ``dataset`` field that resolves to a runtime param value,
+                directly, through interpolation, or from a whole dictionary or
+                catalog entry, raises ``InterpolationResolutionError`` when the
+                catalog is resolved. Values that fall back to a resolver default
+                are allowed. Defaults to False. Set to True for runtime parameters
+                from untrusted callers.
             interpolation_scope: ``"environment"`` resolves each environment before
                 merging, matching ``OmegaConfigLoader``. ``"merged"`` merges raw
                 environments before resolving. Defaults to ``"environment"``.
@@ -353,11 +358,12 @@ class LazyOmegaConfigLoader(OmegaConfigLoader):
         Args:
             runtime_params: Parameters for the loader copy, replacing this loader's
                 runtime parameters. Defaults to an empty dictionary.
-            restrict_runtime_params_type_selection: When True, reject catalog
-                dataset types selected through the ``runtime_params`` resolver.
-                None keeps this loader's setting. Callers supplying runtime
-                parameters from an untrusted source, such as an HTTP request
-                body, must set this to True.
+            restrict_runtime_params_type_selection: When True, ``runtime_params``
+                must not select which dataset class is instantiated, as described
+                for the constructor argument of the same name. None keeps this
+                loader's setting. Callers supplying runtime parameters from an
+                untrusted source, such as an HTTP request body, must set this to
+                True.
 
         Returns:
             A loader copy with replacement runtime parameters. Later

@@ -238,7 +238,8 @@ class LazyOmegaConfigLoader(OmegaConfigLoader):
         if key == "globals":
             self._ensure_globals()
         if key in self._resolved_static_config:
-            return copy.deepcopy(self._resolved_static_config[key])
+            static_config: dict[str, Any] = self._resolved_static_config[key]
+            return copy.deepcopy(static_config)
         if key not in self.config_patterns:
             raise KeyError(
                 f"No config patterns were found for '{key}' in your config loader"

@@ -356,7 +356,7 @@ class CatalogConfigResolver:
         # {"filepath": "customers.csv"}
         ```
         """
-        resolved_vars = parse(pattern, ds_name)
+        resolved_vars = parse(pattern, ds_name, case_sensitive=True)
         # Resolve the pattern config for the dataset
         if isinstance(config, dict):
             for key, value in config.items():
@@ -424,7 +424,11 @@ class CatalogConfigResolver:
         # ['{namespace}.int_{name}']
         ```
         """
-        return (pattern for pattern in patterns if parse(pattern, ds_name))
+        return (
+            pattern
+            for pattern in patterns
+            if parse(pattern, ds_name, case_sensitive=True)
+        )
 
     def match_dataset_pattern(self, ds_name: str) -> str | None:
         """

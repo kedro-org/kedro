@@ -23,17 +23,17 @@ To report a security vulnerability in [Kedro](https://github.com/kedro-org/kedro
 
 Direct links to the reporting form for each repository:
 
-* [Kedro](https://github.com/kedro-org/kedro/security/advisories/new)
-* [Kedro-Viz](https://github.com/kedro-org/kedro-viz/security/advisories/new)
-* [Kedro Starters](https://github.com/kedro-org/kedro-starters/security/advisories/new)
-* [Kedro Skills](https://github.com/kedro-org/kedro-skills/security/advisories/new)
-* [Kedro plugins](https://github.com/kedro-org/kedro-plugins/security/advisories/new)
+- [Kedro](https://github.com/kedro-org/kedro/security/advisories/new)
+- [Kedro-Viz](https://github.com/kedro-org/kedro-viz/security/advisories/new)
+- [Kedro Starters](https://github.com/kedro-org/kedro-starters/security/advisories/new)
+- [Kedro Skills](https://github.com/kedro-org/kedro-skills/security/advisories/new)
+- [Kedro plugins](https://github.com/kedro-org/kedro-plugins/security/advisories/new)
 
 Please include, at a minimum:
 
-* The affected project and version(s).
-* Detailed information about the security vulnerability and its potential impact.
-* Evidence that supports the relevance of the finding, and reproducibility instructions (such as a proof of concept) for independent confirmation.
+- The affected project and version(s).
+- Detailed information about the security vulnerability and its potential impact.
+- Evidence that supports the relevance of the finding, and reproducibility instructions (such as a proof of concept) for independent confirmation.
 
 Your report is visible only to the Kedro maintainers and you. You will be added as a collaborator and credited on the resulting advisory.
 
@@ -43,10 +43,10 @@ If you are unable to use GitHub's private vulnerability reporting, email the Ked
 
 A Kedro maintainer will review the report and, after validating it:
 
-* Acknowledge the report.
-* Confirm the issue and its severity in the private advisory.
-* Work with you in private to prepare and test a fix.
-* Release the fix and publish the security advisory (requesting a CVE where appropriate), crediting you unless you prefer otherwise.
+- Acknowledge the report.
+- Confirm the issue and its severity in the private advisory.
+- Work with you in private to prepare and test a fix.
+- Release the fix and publish the security advisory (requesting a CVE where appropriate), crediting you unless you prefer otherwise.
 
 All discussion and fix development take place in the private advisory until the fix has been released and the vulnerability is publicly disclosed.
 

@@ -67,6 +67,18 @@ class TestCatalogConfigResolver:
         # Check that they are sorted by specificity, then number of placeholders, then alphabetically
         assert sorted_dataset_values == ["dataset1", "dataset2", "dataset3", "dataset4"]
 
+    def test_match_dataset_pattern_is_case_sensitive(self):
+        """Dataset names are case-sensitive, so factory patterns must match case-sensitively."""
+        config = {
+            "{name}_RAW": {"type": "MemoryDataset"},
+            "{name}_raw": {"type": "MemoryDataset"},
+        }
+        resolver = CatalogConfigResolver(config=config)
+
+        assert resolver.match_dataset_pattern("shuttles_raw") == "{name}_raw"
+        assert resolver.match_dataset_pattern("shuttles_RAW") == "{name}_RAW"
+        assert resolver.match_dataset_pattern("shuttles_Raw") is None
+
     def test_multiple_catch_all_patterns(self):
         dataset_patterns = {
             "{name}": "dataset1",  # catch-all pattern

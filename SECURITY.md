@@ -37,7 +37,7 @@ Please include, at a minimum:
 
 Your report is visible only to the Kedro maintainers and you. You will be added as a collaborator and credited on the resulting advisory.
 
-If you are unable to use GitHub's private vulnerability reporting, email the Kedro Framework maintainers at [kedro-framework@mckinsey.com](mailto:kedro-framework@mckinsey.com) with the same details. Do not include vulnerability details in any public issue.
+If you are unable to use GitHub's private vulnerability reporting, email the Kedro Technical Steering Committee at [kedro-tsc@lists.lfaidata.foundation](mailto:kedro-tsc@lists.lfaidata.foundation) with the same details. Do not include vulnerability details in any public issue.
 
 ### What happens next
 

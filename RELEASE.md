@@ -13,6 +13,7 @@ Thanks to [mamba666uyee](https://github.com/mamba666uyee) for reporting this iss
 
 ## Documentation changes
 
+- Added a page on evaluating LLM pipelines with the experimental Langfuse and Opik datasets from `kedro-datasets`.
 - Documented that the HTTP server's dataset type restriction also covers `runtime_params` reached through interpolation, whole dictionaries or catalog entries, and string `dataset` fields, and how to pass individual values instead of whole dictionaries.
 
 ## Community contributions

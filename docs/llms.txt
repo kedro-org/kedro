@@ -179,6 +179,7 @@ Start with the [Kedro for LLMs cheatsheet](https://docs.kedro.org/en/stable/gett
 - [How to add Kedro to Jupyter Notebook](https://docs.kedro.org/en/stable/integrations-and-plugins/notebooks_and_ipython/notebook-example/add_kedro_to_a_notebook.md): Incrementally adds Kedro features to a notebook using YAML configuration and refactoring
 - [PySpark](https://docs.kedro.org/en/stable/integrations-and-plugins/pyspark_integration.md): Best practices for PySpark pipelines using built-in datasets, Delta Lake and ThreadRunner
 - [MLflow](https://docs.kedro.org/en/stable/integrations-and-plugins/mlflow.md): Integrates MLflow for tracking experiments, packaging runs and deploying models in Kedro
+- [LLM evaluation with Langfuse and Opik](https://docs.kedro.org/en/stable/integrations-and-plugins/llm_evaluation.md): Runs LLM evaluation experiments in Kedro pipelines with the experimental Langfuse and Opik datasets
 - [DVC](https://docs.kedro.org/en/stable/integrations-and-plugins/dvc.md): Versions datasets and pipelines using DVC with .dvc files and advanced workflows
 - [Delta Lake](https://docs.kedro.org/en/stable/integrations-and-plugins/deltalake_versioning.md): Uses Delta tables in Kedro catalogs with interactive inspection and Spark integration
 - [Iceberg](https://docs.kedro.org/en/stable/integrations-and-plugins/iceberg_versioning.md): Defines custom datasets for Apache Iceberg tables and inspects them interactively

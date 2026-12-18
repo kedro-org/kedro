@@ -108,14 +108,14 @@ class CatalogCommandsMixin:
             }
         }
         """
-        target_pipelines = pipelines or _pipelines.keys()
+        target_pipelines: Iterable[str | Pipeline] = pipelines or _pipelines.keys()
 
         result = {}
         if not isinstance(target_pipelines, Iterable):
             target_pipelines = [target_pipelines]
 
         for i, pipe in enumerate(target_pipelines):
-            pipeline_ds = set()
+            pipeline_ds: set[str] = set()
             pl_obj = _pipelines.get(pipe) if isinstance(pipe, str) else pipe
             if pl_obj:
                 pipeline_ds = pl_obj.datasets()

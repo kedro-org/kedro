@@ -292,7 +292,7 @@ RUNNER_MODULE_ALLOWLIST = ["external_lib.runners"]
 
 #### Dataset type security
 
-A catalog entry's `type` field selects which dataset class Kedro imports and instantiates, so the HTTP server's `params` must never be able to choose it. The server rejects a catalog `type` that resolves through the [`runtime_params` resolver](../configure/how_to_use_templating.md#how-to-override-configuration-with-runtime-parameters-with-the-omegaconfigloader) to a request-supplied value, at any nesting depth, and returns an `InterpolationResolutionError`.
+A catalog entry's `type` field selects which dataset class Kedro imports and instantiates, so the HTTP server's `params` must never be able to choose it. The server rejects a catalog `type` that resolves through the [`runtime_params` resolver](../configure/how_to_use_templating.md#how-to-override-configuration-with-runtime-parameters-with-the-omegaconfigloader) to a request-supplied value, at any nesting depth, and returns an `InterpolationResolutionError`. This includes a `type` that reaches `runtime_params` through another interpolation, such as `type: "${_chosen_type}"`. It also includes a nested dataset configuration or a whole catalog entry supplied by `params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.
 
 This restriction applies only to requests served over HTTP. Using `runtime_params` to select a catalog dataset's `type` remains supported for trusted, non-server use, such as `kedro run --params`.
 
@@ -302,11 +302,47 @@ companies:
   type: "${runtime_params:dataset.type}"
   filepath: data/01_raw/companies.csv
 
+# Rejected over HTTP: `type` reaches runtime_params through a template key
+_chosen_type: "${runtime_params:dataset.type}"
+companies:
+  type: "${_chosen_type}"
+
+# Rejected over HTTP: params supply the whole catalog entry, including its `type`
+companies: "${runtime_params:dataset}"
+
+# Rejected over HTTP: a string `dataset` selects the class of each partition
+companies:
+  type: partitions.PartitionedDataset
+  path: data/01_raw/companies
+  dataset: "${runtime_params:dataset.type}"
+
 # Accepted: `type` is fixed; only other fields (e.g. filepath) use runtime_params
 companies:
   type: pandas.CSVDataset
   filepath: "${runtime_params:folder, 'data/01_raw'}/companies.csv"
 ```
+
+The check is strict. A whole dictionary from `params` that contains a key named `type` is rejected, even when that key does not select a dataset class. Kedro cannot tell which arguments a dataset uses to choose a class, so it treats every `type` key the same way. To avoid this, take individual values from `params` instead of whole dictionaries:
+
+```yaml
+# Rejected over HTTP: `load_args` comes from params and contains a `type` key,
+# for example {"dtype": {"type": "str"}}
+companies:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/companies.csv
+  load_args: "${runtime_params:load_args}"
+
+# Accepted: each value is taken from params individually
+companies:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/companies.csv
+  load_args:
+    sep: "${runtime_params:load_args.sep}"
+```
+
+!!! warning "Do not let `params` choose what a dataset loads code from"
+
+    This check covers how a dataset class is selected, not what the dataset loads. A request that controls other fields can still make Kedro load and run untrusted code. For example, a request that controls the `filepath` of a `pickle.PickleDataset` can point it at a remote URL such as `https://...`, and loading that file can run arbitrary code. Do not use `params` in the file path of a dataset that loads Python objects from files, such as `pickle` or `joblib` files. Where `params` must choose a location, keep the protocol and base directory fixed in the catalog, and use `params` for the file name or partition alone.
 
 ### Interactive API reference
 

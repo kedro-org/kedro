@@ -351,9 +351,10 @@ class _ProjectPipelines(MutableMapping):
             register_pipelines = self._get_pipelines_registry_callable(
                 self._pipelines_module
             )
-            self._content = register_pipelines()
+            loaded: dict[str, Pipeline] = register_pipelines()
+            self._content = loaded
             self._is_data_loaded = True
-            return self._content
+            return loaded
 
     def set_requested(self, pipeline_names: list[str] | None) -> None:
         """Store which pipelines should be loaded on the next dict access.

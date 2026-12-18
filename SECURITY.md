@@ -9,29 +9,46 @@ resolve the vulnerabilities they discover.
 
 ## Supported versions
 
-The latest versions of [Kedro](https://github.com/kedro-org/kedro), [Kedro-Viz](https://github.com/kedro-org/kedro-viz/), [Kedro Starters](https://github.com/kedro-org/kedro-starters) and the [Kedro plugins](https://github.com/kedro-org/kedro-plugins) have continued support. Any critical vulnerability will be fixed and a release will be done for the affected project as soon as possible.
+The latest versions of [Kedro](https://github.com/kedro-org/kedro), [Kedro-Viz](https://github.com/kedro-org/kedro-viz/), [Kedro Starters](https://github.com/kedro-org/kedro-starters), [Kedro Skills](https://github.com/kedro-org/kedro-skills) and the [Kedro plugins](https://github.com/kedro-org/kedro-plugins) have continued support. Any critical vulnerability will be fixed and a release will be done for the affected project as soon as possible.
 
 ## Reporting a vulnerability
 
-When finding a security vulnerability in [Kedro](https://github.com/kedro-org/kedro), [Kedro-Viz](https://github.com/kedro-org/kedro-viz/), [Kedro Starters](https://github.com/kedro-org/kedro-starters) or any of the official [Kedro plugins](https://github.com/kedro-org/kedro-plugins), perform the following actions:
+**Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
-- [Open an issue](https://github.com/kedro-org/kedro/issues/new?assignees=&labels=Issue%3A%20Bug%20Report%20%F0%9F%90%9E&template=bug-report.md&title=%28security%29%20Security%20Vulnerability) on the Kedro repository. Ensure that you use `(security) Security Vulnerability` as the title and _do not_ mention any vulnerability details in the issue post.
-- Send a notification [email](mailto:kedro-framework@mckinsey.com) to the Kedro Framework maintainers that contains, at a minimum:
-    - The link to the filed issue stub.
-    - Your GitHub handle.
-    - Detailed information about the security vulnerability, evidence that supports the relevance of the finding and any reproducibility instructions for independent confirmation.
+To report a security vulnerability in [Kedro](https://github.com/kedro-org/kedro), [Kedro-Viz](https://github.com/kedro-org/kedro-viz/), [Kedro Starters](https://github.com/kedro-org/kedro-starters), [Kedro Skills](https://github.com/kedro-org/kedro-skills) or any of the official [Kedro plugins](https://github.com/kedro-org/kedro-plugins), use GitHub's [private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately):
 
-This first stage of reporting is to ensure that a rapid validation can occur without wasting the time and effort of a reporter. Future communication and vulnerability resolution will be conducted after validating
-the veracity of the reported issue.
+1. Go to the **Security and quality** tab of the affected repository.
+2. Click **Report a vulnerability**.
+3. Complete the form and click **Submit report**.
 
-A Kedro maintainer will, after validating the report:
+Direct links to the reporting form for each repository:
 
-- Acknowledge the bug
-- Mark the issue with a `Blocker📛` priority
-- Open a draft [GitHub Security Advisory](https://docs.github.com/en/code-security/security-advisories/creating-a-security-advisory)
-    to discuss the vulnerability details in private.
+- [Kedro](https://github.com/kedro-org/kedro/security/advisories/new)
+- [Kedro-Viz](https://github.com/kedro-org/kedro-viz/security/advisories/new)
+- [Kedro Starters](https://github.com/kedro-org/kedro-starters/security/advisories/new)
+- [Kedro Skills](https://github.com/kedro-org/kedro-skills/security/advisories/new)
+- [Kedro plugins](https://github.com/kedro-org/kedro-plugins/security/advisories/new)
 
-The private Security Advisory will be used to confirm the issue, prepare a fix, and publicly disclose it after the fix has been released.
+Please include, at a minimum:
+
+- The affected project and version(s).
+- Detailed information about the security vulnerability and its potential impact.
+- Evidence that supports the relevance of the finding, and reproducibility instructions (such as a proof of concept) for independent confirmation.
+
+Your report is visible only to the Kedro maintainers and you. You will be added as a collaborator and credited on the resulting advisory.
+
+If you are unable to use GitHub's private vulnerability reporting, email the Kedro Technical Steering Committee at [kedro-tsc@lists.lfaidata.foundation](mailto:kedro-tsc@lists.lfaidata.foundation) with the same details. Do not include vulnerability details in any public issue.
+
+### What happens next
+
+A Kedro maintainer will review the report and, after validating it:
+
+- Acknowledge the report.
+- Confirm the issue and its severity in the private advisory.
+- Work with you in private to prepare and test a fix.
+- Release the fix and publish the security advisory (requesting a CVE where appropriate), crediting you unless you prefer otherwise.
+
+All discussion and fix development take place in the private advisory until the fix has been released and the vulnerability is publicly disclosed.
 
 ## CRA stewardship
 

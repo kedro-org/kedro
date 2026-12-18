@@ -6,6 +6,7 @@ from kedro.pipeline.llm_context import (
     LLMContextNode,
     _get_tool_name,
     _normalize_outputs,
+    _ToolConfig,
     llm_context_node,
     tool,
 )
@@ -267,6 +268,35 @@ def test_tool_positional_input_that_is_not_an_argument_name_raises(dotted_input)
     """A positional input with a dot fails early and points to the keyword form."""
     with pytest.raises(ValueError, match=r"not a valid argument name.*keyword"):
         tool(build_search_tool, dotted_input)
+
+
+@pytest.mark.parametrize(
+    "inputs, named_inputs",
+    [
+        (("params:class",), {}),
+        ((), {"class": "params:retrieval.top_k"}),
+    ],
+)
+def test_tool_python_keyword_argument_name_raises(inputs, named_inputs):
+    """A Python keyword cannot be a builder argument name."""
+    with pytest.raises(ValueError, match=r"not a valid argument name"):
+        tool(build_search_tool, *inputs, **named_inputs)
+
+
+def test_tool_config_without_arguments_maps_inputs_by_name():
+    """A `_ToolConfig` built without `arguments` keeps the original behaviour."""
+    node_obj = llm_context_node(
+        outputs="context",
+        llm="llm",
+        prompts=[],
+        tools=[_ToolConfig(build_search_tool, ["docs", "params:top_k"])],
+    )
+
+    context = node_obj.func(
+        llm="dummy_llm", docs=["a", "b", "c"], **{"params:top_k": 2}
+    )
+
+    assert context.tools["DummyTool"].value == ["a", "b"]
 
 
 @pytest.mark.parametrize(

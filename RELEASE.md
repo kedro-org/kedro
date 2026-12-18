@@ -4,6 +4,8 @@
 
 ## Bug fixes and other changes
 
+- Fixed `LLMContextNode` tool builders failing with `TypeError` when a tool input is a nested parameter, such as `params:retrieval.top_k`, or another dotted name. `tool()` now also accepts keyword inputs that name the builder argument, for example `tool(build_search, top_k="params:retrieval.top_k")`. A positional input that is not a valid argument name, such as a dotted name or a Python keyword, now raises a `ValueError` when `tool()` is called, instead of a `TypeError` when the node runs.
+
 ## Security hardening
 
 - The HTTP server's restriction on `runtime_params` selecting a catalog dataset's class now also covers a `type` that reaches `runtime_params` through another interpolation (for example, `type: "${_chosen_type}"`), a nested dataset configuration or a whole catalog entry supplied by `runtime_params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.
@@ -16,6 +18,8 @@ Thanks to [mamba666uyee](https://github.com/mamba666uyee) for reporting this iss
 - Documented that the HTTP server's dataset type restriction also covers `runtime_params` reached through interpolation, whole dictionaries or catalog entries, and string `dataset` fields, and how to pass individual values instead of whole dictionaries.
 
 ## Community contributions
+
+- [Shizoqua](https://github.com/Shizoqua)
 
 # Release 1.9.0
 
@@ -30,7 +34,6 @@ Thanks to [mamba666uyee](https://github.com/mamba666uyee) for reporting this iss
 
 ## Bug fixes and other changes
 
-- Fixed `LLMContextNode` tool builders failing with `TypeError` when a tool input is a nested parameter, such as `params:retrieval.top_k`, or another dotted name. `tool()` now also accepts keyword inputs that name the builder argument, for example `tool(build_search, top_k="params:retrieval.top_k")`, and a positional input that is not a valid argument name raises a `ValueError` that points to this form.
 - Fixed the error raised when a node's dict outputs do not match the keys returned by its function: the node's declared keys and the returned keys were swapped in the message.
 - Fixed the interrupted namespace warning not being raised when the interrupting node's namespace starts with the same characters as the interrupted one, such as `ns1` interrupted by `ns10`.
 - Fixed `DataCatalog.to_config()` dropping dataset factory patterns, so a catalog rebuilt with `DataCatalog.from_config(*catalog.to_config())` resolves the same datasets as the original.
@@ -52,7 +55,6 @@ Thanks to [mamba666uyee](https://github.com/mamba666uyee) for reporting this iss
 
 Many thanks to the following Kedroids for contributing PRs to this release:
 
-- [Shizoqua](https://github.com/Shizoqua)
 - [Deniz Erdogan](https://github.com/erdogan-deniz)
 - [anubhavlal07](https://github.com/anubhavlal07)
 - [goanpeca](https://github.com/goanpeca)

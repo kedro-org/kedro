@@ -14,6 +14,7 @@ and loaded by Kedro before the node runs. Tools are instantiated at execution
 time and automatically assigned readable names based on the returned objects.
 """
 
+import keyword
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple, TypeVar
@@ -30,12 +31,25 @@ class _ToolConfig(NamedTuple):
     This stores:
     - the builder function (`func`) that constructs a tool object
     - the Kedro inputs (`inputs`) required by that builder
-    - the mapping of builder argument names to those inputs (`arguments`)
+    - the mapping of builder argument names to those inputs (`arguments`).
+      If it is not given, each input is passed as the argument named after
+      the input without the `params:` prefix.
     """
 
     func: Callable[..., object]
     inputs: Sequence[str]
-    arguments: dict[str, str]
+    arguments: dict[str, str] | None = None
+
+
+def _tool_arguments(config: _ToolConfig) -> dict[str, str]:
+    """Return the mapping of builder argument names to Kedro inputs."""
+    if config.arguments is not None:
+        return config.arguments
+    return {inp.removeprefix("params:"): inp for inp in config.inputs}
+
+
+def _is_argument_name(name: str) -> bool:
+    return name.isidentifier() and not keyword.iskeyword(name)
 
 
 def tool(func: Callable[..., T], *inputs: str, **named_inputs: str) -> _ToolConfig:
@@ -59,9 +73,10 @@ def tool(func: Callable[..., T], *inputs: str, **named_inputs: str) -> _ToolConf
         at execution time
 
     Raises:
-        ValueError: If a positional input is not a valid argument name once
-            `params:` is removed, or if two inputs are passed to the same
-            argument.
+        ValueError: If an argument name is not valid, such as a positional
+            input that still contains a dot once `params:` is removed, or a
+            Python keyword such as `class`, or if two inputs are passed to the
+            same argument.
 
     Example:
     ```python
@@ -72,7 +87,7 @@ def tool(func: Callable[..., T], *inputs: str, **named_inputs: str) -> _ToolConf
     arguments: dict[str, str] = {}
     for inp in inputs:
         arg = inp.removeprefix("params:")
-        if not arg.isidentifier():
+        if not _is_argument_name(arg):
             raise ValueError(
                 f"Tool input '{inp}' of '{func_name}' is not a valid argument "
                 f"name. Pass it as a keyword argument naming the builder "
@@ -86,6 +101,11 @@ def tool(func: Callable[..., T], *inputs: str, **named_inputs: str) -> _ToolConf
             )
         arguments[arg] = inp
     for arg, inp in named_inputs.items():
+        if not _is_argument_name(arg):
+            raise ValueError(
+                f"'{arg}' is not a valid argument name for tool input '{inp}' "
+                f"of '{func_name}'."
+            )
         if arg in arguments:
             raise ValueError(
                 f"Tool inputs '{arguments[arg]}' and '{inp}' of '{func_name}' "
@@ -212,7 +232,7 @@ class LLMContextNode(Node):
 
         # Add tool inputs (datasets + params)
         for t in tools or []:
-            for inp in t.arguments.values():
+            for inp in _tool_arguments(t).values():
                 inputs[inp] = inp
 
         def construct_context(llm: object, **kwargs: dict[str, Any]) -> LLMContext:
@@ -227,7 +247,9 @@ class LLMContextNode(Node):
             # Build tools
             built_tools = {}
             for t in tools or []:
-                tool_inputs = {arg: kwargs[inp] for arg, inp in t.arguments.items()}
+                tool_inputs = {
+                    arg: kwargs[inp] for arg, inp in _tool_arguments(t).items()
+                }
                 built_tool = t.func(**tool_inputs)
                 built_tools[_get_tool_name(built_tool)] = built_tool
 

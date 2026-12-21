@@ -344,6 +344,24 @@ class TestExtractTypesFromNode:
         assert "eval_config" in result
         assert result["eval_config"] == SampleDataclass
 
+    def test_unpacked_input_does_not_consume_an_argument_slot(self, type_extractor):
+        """A ``**`` unpacked input fills arguments by key at run time, so the
+        inputs after it must not be shifted onto the wrong argument."""
+
+        def my_func(data, a, options):
+            pass
+
+        test_node = kedro_node(
+            func=my_func,
+            inputs=["data", "**params:p", "params:options"],
+            outputs="output",
+            name="test_node",
+        )
+
+        sig = inspect.signature(my_func)
+        result = type_extractor._build_dataset_to_arg_mapping(test_node, sig)
+        assert result == {"data": "data", "params:options": "a"}
+
     def test_dict_inputs_skipping_an_argument(self, type_extractor):
         """The typed requirement has to come from the argument the node really
         wires, not from the one that happens to sit at the same position."""

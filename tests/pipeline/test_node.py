@@ -1,4 +1,6 @@
 import re
+import warnings
+from collections import UserDict
 from collections.abc import Callable
 from functools import partial, update_wrapper, wraps
 from unittest.mock import Mock
@@ -155,6 +157,146 @@ class TestValidNode:
     def test_confirms(self, confirms_arg, expected):
         dummy_node = node(identity, "input", None, confirms=confirms_arg)
         assert dummy_node.confirms == expected
+
+
+class TestNodeWithUnpackingInputs:
+    def test_inputs_property_strips_unpacking_prefix(self):
+        n = node(lambda data, a, b: None, ["data", "**params:bar"], "out")
+        assert n.inputs == ["data", "params:bar"]
+
+    def test_run_unpacks_params_dict(self):
+        def join(data, a, b):
+            return f"{data}-{a}-{b}"
+
+        n = node(join, ["data", "**params:bar"], "out")
+        assert n.run({"data": "x", "params:bar": {"a": 1, "b": 2}}) == {"out": "x-1-2"}
+
+    def test_run_single_unpacking_input(self):
+        n = node(lambda **kwargs: sorted(kwargs), "**params:bar", "out")
+        assert n.run({"params:bar": {"b": 2, "a": 1}}) == {"out": ["a", "b"]}
+
+    def test_run_unpacking_with_wrong_key_raises_type_error(self):
+        n = node(lambda data, a, b: None, ["data", "**params:bar"], "out")
+        with pytest.raises(TypeError, match="unexpected keyword argument 'c'"):
+            n.run({"data": "x", "params:bar": {"a": 1, "b": 2, "c": 3}})
+
+    def test_definition_still_rejects_extra_positional_inputs(self):
+        with pytest.raises(TypeError, match="but got"):
+            node(lambda data: None, ["data", "extra", "**params:bar"], "out")
+
+    def test_dotted_unpacking_name_raises_no_namespace_warning(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            node(lambda a, b: None, ["**params:foo.bar"], "out")
+
+    @pytest.mark.parametrize(
+        "inputs, func",
+        [
+            ({"data": "d", "a": "**params:p"}, lambda data, a: None),
+        ],
+    )
+    def test_dict_form_inputs_are_rejected(self, inputs, func):
+        with pytest.raises(ValueError, match="not supported in dict-form inputs"):
+            node(func, inputs, "out")
+
+    @pytest.mark.parametrize("name", ["**", "** params:p", "***params:p"])
+    def test_invalid_name_after_prefix_is_rejected(self, name):
+        with pytest.raises(ValueError, match="must name a dataset directly"):
+            node(lambda d, **kwargs: None, ["d", name], "out")
+
+    @pytest.mark.parametrize("spec", ["**params:p", ["**params:p"]])
+    def test_non_mapping_error_identifies_node_and_dataset(self, spec):
+        n = node(lambda **kwargs: kwargs, spec, "out", name="training")
+        with pytest.raises(TypeError, match=r"training.*params:p.*mapping"):
+            n.run({"params:p": 1})
+
+    def test_mapping_subclass_is_supported(self):
+        n = node(lambda **kwargs: kwargs, "**params:p", "out")
+        assert n.run({"params:p": UserDict(a=1)}) == {"out": {"a": 1}}
+
+    def test_duplicate_unpacked_keys_are_rejected(self):
+        n = node(lambda **kwargs: kwargs, ["**params:x", "**params:y"], "out")
+        with pytest.raises(TypeError, match=r"multiple values.*k"):
+            n.run({"params:x": {"k": 1}, "params:y": {"k": 2}})
+
+    def test_positional_key_collision_is_rejected(self):
+        n = node(lambda d, a: (d, a), ["data", "**params:x"], "out")
+        with pytest.raises(TypeError, match="multiple values"):
+            n.run({"data": 1, "params:x": {"d": 2, "a": 3}})
+
+    @pytest.mark.parametrize("spec", ["**params:p", ["**params:p"]])
+    def test_non_string_keys_are_rejected(self, spec):
+        n = node(lambda **kwargs: kwargs, spec, "out")
+        with pytest.raises(TypeError, match="keywords must be strings"):
+            n.run({"params:p": {1: "value"}})
+
+    def test_non_identifier_string_keys_are_supported(self):
+        n = node(lambda **kwargs: kwargs, "**params:p", "out")
+        assert n.run({"params:p": {"not-valid": 3}}) == {"out": {"not-valid": 3}}
+
+    def test_unpacking_before_a_later_positional_input(self):
+        n = node(lambda data, a, b: data + a + b, ["**params:p", "data"], "out")
+        assert n.run({"data": 1, "params:p": {"a": 2, "b": 3}}) == {"out": 6}
+
+    @pytest.mark.parametrize("kind", ["ordinary", "positional_only", "varargs"])
+    def test_empty_unpacked_mapping_without_remaining_named_arguments(self, kind):
+        def ordinary(value):
+            return value
+
+        def positional_only(value, /):
+            return value
+
+        def varargs(*values):
+            return values
+
+        func = {
+            "ordinary": ordinary,
+            "positional_only": positional_only,
+            "varargs": varargs,
+        }[kind]
+        n = node(func, ["data", "**params:extra"], "out")
+        expected = (5,) if kind == "varargs" else 5
+
+        assert n.run({"data": 5, "params:extra": {}}) == {"out": expected}
+        with pytest.raises(TypeError):
+            n.run({"data": 5, "params:extra": {"unexpected": 7}})
+
+    @pytest.mark.parametrize("spec", ["**params:p", ["**params:p"]])
+    def test_run_input_mismatch_error_shows_names_without_prefix(self, spec):
+        n = node(lambda **kwargs: kwargs, spec, "out")
+        with pytest.raises(ValueError, match=r"expected .*params:p") as exc_info:
+            n.run({"x": 1})
+        assert "named '**" not in str(exc_info.value)
+        assert "['**" not in str(exc_info.value)
+
+    @pytest.mark.parametrize(
+        "inputs, expected",
+        [
+            (["data", "**params:p"], "train([data;**params:p]) -> [out]"),
+            ("**params:p", "train([**params:p]) -> [out]"),
+            ({"data": "d"}, "train([d]) -> [out]"),
+        ],
+    )
+    def test_str_shows_the_unpacking_prefix(self, inputs, expected):
+        def train(data, **kwargs):
+            return data
+
+        assert str(node(train, inputs, "out")) == expected
+
+    def test_dict_form_error_is_a_node_error(self):
+        with pytest.raises(ValueError, match="dict-form inputs") as exc_info:
+            node(lambda data, a: None, {"data": "d", "a": "**params:p"}, "out")
+        assert "Invalid Node definition" in str(exc_info.value)
+
+    @pytest.mark.parametrize("outputs", ["**o", ["a", "**o"], {"k": "**o"}])
+    def test_outputs_with_unpacking_prefix_are_rejected(self, outputs):
+        with pytest.raises(ValueError, match="only valid for inputs"):
+            node(lambda d: d, "d", outputs)
+
+    @pytest.mark.parametrize("confirms", ["**c", ["a", "**c"]])
+    def test_confirms_with_unpacking_prefix_are_rejected(self, confirms):
+        with pytest.raises(ValueError, match="only valid for inputs"):
+            node(identity, "d", "o", confirms=confirms)
 
 
 class TestNodeComparisons:

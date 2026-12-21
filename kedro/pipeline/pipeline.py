@@ -16,7 +16,14 @@ from typing import TYPE_CHECKING, Any
 from warnings import warn
 
 import kedro
-from kedro.pipeline.node import GroupedNodes, Node, _to_list
+from kedro.pipeline.node import (
+    _UNPACKING_PREFIX,
+    GroupedNodes,
+    Node,
+    _is_unpacking,
+    _strip_unpacking_prefix,
+    _to_list,
+)
 from kedro.utils import get_close_matches
 
 from .transcoding import TRANSCODING_SEPARATOR, _strip_transcoding, _transcode_split
@@ -1090,6 +1097,14 @@ class Pipeline:
         namespace: str | None,
         prefix_datasets_with_namespace: bool,
     ) -> str:
+        if _is_unpacking(name):
+            return _UNPACKING_PREFIX + self._rename(
+                _strip_unpacking_prefix(name),
+                mapping,
+                namespace,
+                prefix_datasets_with_namespace,
+            )
+
         def _prefix_dataset(name: str) -> str:
             return f"{namespace}.{name}"
 

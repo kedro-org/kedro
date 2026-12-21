@@ -48,7 +48,13 @@ from kedro.framework.project import (
     settings,
 )
 from kedro.framework.startup import bootstrap_project
-from kedro.pipeline.node import Node
+from kedro.pipeline.node import (
+    _UNPACKING_PREFIX,
+    Node,
+    _is_unpacking,
+    _strip_unpacking_prefix,
+    _to_list,
+)
 from kedro.utils import _is_databricks, find_kedro_project
 
 logger = logging.getLogger(__name__)
@@ -400,10 +406,13 @@ def _load_node(node_name: str, pipelines: _ProjectPipelines) -> list[str]:
     imports_cell = _prepare_imports(node_func)
     function_definition_cell = _prepare_function_body(node_func)
 
-    node_bound_arguments = _get_node_bound_arguments(node)
+    unpacked_inputs = _get_unpacked_inputs(node)
+    node_bound_arguments = _get_node_bound_arguments(node, unpacked_inputs)
     inputs_params_mapping = _prepare_node_inputs(node_bound_arguments)
-    node_inputs_cell = _format_node_inputs_text(inputs_params_mapping)
-    function_call_cell = _prepare_function_call(node_func, node_bound_arguments)
+    node_inputs_cell = _format_node_inputs_text(inputs_params_mapping, unpacked_inputs)
+    function_call_cell = _prepare_function_call(
+        node_func, node_bound_arguments, list(unpacked_inputs)
+    )
 
     cells: list[str] = []
     if node_inputs_cell:
@@ -468,13 +477,45 @@ def _prepare_imports(node_func: Callable) -> str:
         raise FileNotFoundError(f"Could not find {node_func.__name__}")
 
 
-def _get_node_bound_arguments(node: Node) -> _NodeBoundArguments:
-    node_func = node.func
-    node_inputs = node.inputs
+def _get_unpacked_inputs(node: Node) -> dict[str, str]:
+    """Return a mapping of generated variable name to dataset name for the
+    ``**`` unpacked inputs of a node.
 
-    args, kwargs = Node._process_inputs_for_bind(node_inputs)
+    The ``_kedro_unpacked_<n>`` variable names cannot clash with the argument
+    names of the node function. Dict-form inputs do not support unpacking, so
+    they give an empty mapping.
+    """
+    if isinstance(node._inputs, dict):
+        return {}
+    unpacked_datasets = [
+        _strip_unpacking_prefix(name)
+        for name in _to_list(node._inputs)
+        if _is_unpacking(name)
+    ]
+    return {
+        f"_kedro_unpacked_{index}": dataset
+        for index, dataset in enumerate(unpacked_datasets)
+    }
+
+
+def _get_node_bound_arguments(
+    node: Node, unpacked_inputs: dict[str, str] | None = None
+) -> _NodeBoundArguments:
+    node_func = node.func
+    if unpacked_inputs is None:
+        unpacked_inputs = _get_unpacked_inputs(node)
+    # The unpacked inputs fill the remaining arguments at run time, so they are
+    # left out here; they are loaded and unpacked separately.
+    has_unpacking = bool(unpacked_inputs)
+    node_inputs = node._inputs if has_unpacking else node.inputs
+
+    args, kwargs, _ = Node._process_inputs_for_bind(node_inputs)
     signature = inspect.signature(node_func)
-    bound_arguments = signature.bind(*args, **kwargs)
+    bound_arguments = (
+        signature.bind_partial(*args, **kwargs)
+        if has_unpacking
+        else signature.bind(*args, **kwargs)
+    )
     return _NodeBoundArguments(
         bound_arguments.signature, OrderedDict(bound_arguments.arguments)
     )
@@ -491,16 +532,23 @@ def _prepare_node_inputs(
     return node_bound_arguments.input_params_dict
 
 
-def _format_node_inputs_text(input_params_dict: dict[str, str] | None) -> str | None:
+def _format_node_inputs_text(
+    input_params_dict: dict[str, str] | None,
+    unpacked_inputs: dict[str, str] | None = None,
+) -> str | None:
     statements = [
         "# Prepare necessary inputs for debugging",
         "# All debugging inputs must be defined in your project catalog",
     ]
-    if not input_params_dict:
+    if not input_params_dict and not unpacked_inputs:
         return None
 
-    for func_param, dataset_name in input_params_dict.items():
+    for func_param, dataset_name in (input_params_dict or {}).items():
         statements.append(f'{func_param} = catalog.load("{dataset_name}")')
+
+    # Variables that are unpacked into keyword arguments in the function call
+    for variable, dataset_name in (unpacked_inputs or {}).items():
+        statements.append(f'{variable} = catalog.load("{dataset_name}")')
 
     input_statements = "\n".join(statements)
     return input_statements
@@ -701,7 +749,9 @@ def _build_dependency_source_block(
 
 
 def _prepare_function_call(
-    node_func: Callable, node_bound_arguments: _NodeBoundArguments
+    node_func: Callable,
+    node_bound_arguments: _NodeBoundArguments,
+    unpacked_variables: list[str] | None = None,
 ) -> str:
     """Prepare the text for the function call."""
     func_name = node_func.__name__
@@ -713,6 +763,11 @@ def _prepare_function_call(
     kwargs_str_literal = [
         f"{node_input}={dataset_name}" for node_input, dataset_name in kwargs.items()
     ]
-    func_params = ", ".join(args_str_literal + kwargs_str_literal)
+    unpacked_str_literal = [
+        f"{_UNPACKING_PREFIX}{variable}" for variable in unpacked_variables or []
+    ]
+    func_params = ", ".join(
+        args_str_literal + kwargs_str_literal + unpacked_str_literal
+    )
     body = f"""{func_name}({func_params})"""
     return body

@@ -66,6 +66,31 @@ Node(
 )
 ```
 
+If the node function takes the nested keys as keyword arguments, you can unpack the whole group with a `**` prefix instead of taking the dictionary and indexing it:
+
+```python
+def train_model(data, learning_rate, test_data_ratio, number_of_train_iterations): ...
+
+
+# in pipeline definition
+Node(
+    func=train_model,
+    inputs=["input_data", "**params:model_params"],
+    outputs="output_data",
+)
+```
+
+Kedro passes the dictionary stored under `params:model_params` to the function as keyword arguments, in the same way as Python's `**` unpacking. To pass every parameter as keyword arguments, use `inputs="**parameters"`.
+
+Keep the following in mind when you unpack inputs:
+
+- The `**` prefix works with any dataset that loads a mapping, not only with `params:` entries.
+- You can unpack inputs given as a string or a list. Dictionary inputs, such as `inputs={"arg": "dataset"}`, are not supported and raise a `ValueError` when you define the node. Outputs and `confirms` cannot start with `**` either.
+- Kedro checks the keys of the mapping when the node runs, not when you define it. A key that does not match a function argument raises a `TypeError`, as does a key that duplicates a positional argument.
+- If the loaded value is not a mapping, or two unpacked inputs share a key, Kedro raises a `TypeError`.
+- If you [validate parameters with a type](#how-to-validate-parameters) such as a dataclass or a Pydantic model, Kedro passes a model instance, not a mapping, so you cannot unpack that parameter.
+- Modular pipelines keep the `**` prefix when you use `namespace` or `parameters` to rename the underlying parameter.
+
 You can also pass `parameters` to the node inputs and access the entire collection of values inside the node function.
 
 ```python

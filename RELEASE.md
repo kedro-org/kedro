@@ -4,6 +4,10 @@
 
 ## Bug fixes and other changes
 
+- Fixed `OmegaConfigLoader` leaving the `oc.env` resolver registered in OmegaConf when resolving a credentials file raised an error. The resolver is now always cleared, so `${oc.env:...}` is still rejected in catalog and parameters after a failed credentials load.
+
+Thanks to [Rohan-Dedhia](https://github.com/Rohan-Dedhia) for reporting this issue.
+
 ## Security hardening
 
 - The HTTP server's restriction on `runtime_params` selecting a catalog dataset's class now also covers a `type` that reaches `runtime_params` through another interpolation (for example, `type: "${_chosen_type}"`), a nested dataset configuration or a whole catalog entry supplied by `runtime_params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.

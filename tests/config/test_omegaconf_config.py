@@ -702,6 +702,31 @@ class TestOmegaConfigLoader:
         assert conf["credentials"]["user"]["name"] == "test_user"
         assert not OmegaConf.has_resolver("oc.env")
 
+    def test_env_resolver_is_cleared_after_failed_loading(self, tmp_path):
+        """Check that the ``oc.env`` resolver is not left registered when
+        resolving credentials raises."""
+        _write_yaml(
+            tmp_path / _BASE_ENV / "credentials.yml",
+            {"db": {"password": "${oc.env:KEDRO_UNSET_TEST_VAR}"}},
+        )
+        _write_yaml(
+            tmp_path / _BASE_ENV / "catalog.yml",
+            {"ds": {"type": "MemoryDataset", "filepath": "${oc.env:HOME}/x"}},
+        )
+        (tmp_path / _DEFAULT_RUN_ENV).mkdir()
+        conf = OmegaConfigLoader(
+            tmp_path, base_env=_BASE_ENV, default_run_env=_DEFAULT_RUN_ENV
+        )
+        os.environ.pop("KEDRO_UNSET_TEST_VAR", None)
+
+        with pytest.raises(InterpolationResolutionError):
+            conf["credentials"]
+
+        assert not OmegaConf.has_resolver("oc.env")
+        # The resolver is still not available for catalog loading.
+        with pytest.raises(UnsupportedInterpolationType):
+            conf["catalog"]["ds"]["filepath"]
+
     @use_config_dir
     @use_credentials_env_variable_yml
     def test_env_resolver_is_registered_after_loading(self, tmp_path):

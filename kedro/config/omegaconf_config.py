@@ -774,8 +774,10 @@ class OmegaConfigLoader(AbstractConfigLoader):
         """
         if not OmegaConf.has_resolver("oc.env"):
             _register_resolver("oc.env", oc.env)
-            OmegaConf.resolve(config)
-            OmegaConf.clear_resolver("oc.env")
+            try:
+                OmegaConf.resolve(config)
+            finally:
+                OmegaConf.clear_resolver("oc.env")
         else:
             OmegaConf.resolve(config)
 

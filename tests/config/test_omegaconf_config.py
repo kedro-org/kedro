@@ -718,6 +718,29 @@ class TestOmegaConfigLoader:
         OmegaConf.clear_resolver("oc.env")
 
     @use_config_dir
+    @use_catalog_env_variable_yml
+    def test_env_resolver_cleared_after_failed_credentials_load(self, tmp_path):
+        """Check that the ``oc.env`` resolver is cleared even when resolving
+        credentials raises, so ``oc.env`` stays unavailable to other config."""
+        credentials_path = tmp_path / _DEFAULT_RUN_ENV / "credentials.yml"
+        _write_yaml(
+            credentials_path,
+            {"user": {"name": "${oc.env:KEDRO_TEST_UNSET_VAR}"}},
+        )
+        conf = OmegaConfigLoader(
+            tmp_path, base_env=_BASE_ENV, default_run_env=_DEFAULT_RUN_ENV
+        )
+
+        with pytest.raises(InterpolationResolutionError):
+            conf["credentials"]
+
+        assert not OmegaConf.has_resolver("oc.env")
+
+        os.environ["TEST_FILE_PATH"] = "test_path"
+        with pytest.raises(errors.UnsupportedInterpolationType):
+            conf["catalog"]["test"]["file_path"]
+
+    @use_config_dir
     def test_load_config_from_tar_file(self, tmp_path):
         subprocess.run(  # noqa: PLW1510,S603
             [  # noqa: S607

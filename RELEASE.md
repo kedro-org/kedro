@@ -4,6 +4,8 @@
 
 ## Bug fixes and other changes
 
+- Fixed `OmegaConfigLoader` leaving the `oc.env` resolver registered globally when resolving `credentials` raised an error (for example, an unset environment variable), which let `${oc.env:...}` interpolations in `catalog` and `parameters` resolve instead of being rejected.
+
 ## Security hardening
 
 - The HTTP server's restriction on `runtime_params` selecting a catalog dataset's class now also covers a `type` that reaches `runtime_params` through another interpolation (for example, `type: "${_chosen_type}"`), a nested dataset configuration or a whole catalog entry supplied by `runtime_params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.

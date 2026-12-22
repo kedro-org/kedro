@@ -24,6 +24,13 @@ If you want to run the project locally, install PySpark first. It is not include
 uv pip install kedro-datasets[spark-local]
 ```
 
+## Prerequisites for running PySpark locally
+
+PySpark runs on the Java Virtual Machine (JVM), so a compatible Java runtime must be installed before you run a PySpark-based Kedro project locally:
+
+- Use Java 8 or Java 11. Apache Spark and PySpark do not officially support Java 21, and an unsupported Java release can cause `kedro run` to fail.
+- Check the installed Java version with `java -version`. If it reports an unsupported release, install or switch to a supported JDK/JRE before continuing.
+
 ## Use Kedro’s built-in Spark datasets to load and save raw data
 
 We recommend using Kedro’s built-in Spark datasets to load raw data into Spark [DataFrames](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/dataframe.html) and to write the results back to storage.

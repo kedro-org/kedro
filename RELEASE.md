@@ -14,6 +14,7 @@ Thanks to [mamba666uyee](https://github.com/mamba666uyee) for reporting this iss
 ## Documentation changes
 
 - Documented that the HTTP server's dataset type restriction also covers `runtime_params` reached through interpolation, whole dictionaries or catalog entries, and string `dataset` fields, and how to pass individual values instead of whole dictionaries.
+- Fixed the custom runner example in the Dask deployment guide: removed methods that no longer exist in Kedro, replaced the invalid `cli.py` override with `--runner-params`, and documented that datasets shared between nodes must be persisted.
 
 ## Community contributions
 

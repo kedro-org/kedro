@@ -4,6 +4,8 @@
 
 ## Bug fixes and other changes
 
+- Fixed `OmegaConfigLoader` skipping config files that are symlinks to hidden files, which is how Kubernetes mounts a ConfigMap or Secret (`parameters.yml -> ..data/parameters.yml -> ..<timestamp>/parameters.yml`). The files in such a mount are now read.
+
 ## Security hardening
 
 - The HTTP server's restriction on `runtime_params` selecting a catalog dataset's class now also covers a `type` that reaches `runtime_params` through another interpolation (for example, `type: "${_chosen_type}"`), a nested dataset configuration or a whole catalog entry supplied by `runtime_params`, and a string `dataset` field, which wrapper datasets such as `PartitionedDataset` use as a `type`.

@@ -1203,6 +1203,46 @@ class TestOmegaConfigLoader:
             # fail because of reading the hidden files and get duplicate keys
             conf["parameters"]
 
+    def test_symlinked_config_file_is_not_hidden(self, tmp_path):
+        """A ConfigMap-style mount must not hide files with visible names.
+
+        Kubernetes mounts a config directory as ``parameters.yml ->
+        ..data/parameters.yml -> ..<timestamp>/parameters.yml``. Following the
+        symlink made every mounted file look hidden.
+        """
+        conf_source = tmp_path / "conf"
+        base = conf_source / _BASE_ENV
+        (conf_source / _DEFAULT_RUN_ENV).mkdir(parents=True)
+
+        data = base / "..2026_12_26"
+        data.mkdir(parents=True)
+        _write_yaml(data / "parameters.yml", {"learning_rate": 0.1})
+        (base / "..data").symlink_to(data.name)
+        (base / "parameters.yml").symlink_to("..data/parameters.yml")
+        _write_yaml(base / "parameters_extra.yml", {"seed": 1})
+
+        conf = OmegaConfigLoader(
+            conf_source, base_env=_BASE_ENV, default_run_env=_DEFAULT_RUN_ENV
+        )
+        assert conf["parameters"] == {"seed": 1, "learning_rate": 0.1}
+
+    def test_is_hidden_does_not_follow_symlinks(self, tmp_path):
+        conf_source = tmp_path / "conf"
+        base = conf_source / _BASE_ENV
+        base.mkdir(parents=True)
+
+        data = base / "..2026_12_26"
+        data.mkdir()
+        _write_yaml(data / "parameters.yml", {"learning_rate": 0.1})
+        (base / "parameters.yml").symlink_to("..2026_12_26/parameters.yml")
+        _write_yaml(base / ".hidden.yml", {"hidden": True})
+
+        conf = OmegaConfigLoader(
+            conf_source, base_env=_BASE_ENV, default_run_env=_DEFAULT_RUN_ENV
+        )
+        assert not conf._is_hidden((base / "parameters.yml").as_posix())
+        assert conf._is_hidden((base / ".hidden.yml").as_posix())
+
     def test_runtime_params_resolution(self, tmp_path):
         base_params = tmp_path / _BASE_ENV / "parameters.yml"
         base_catalog = tmp_path / _BASE_ENV / "catalog.yml"

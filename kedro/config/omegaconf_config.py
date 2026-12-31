@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import logging
 import mimetypes
+import os
 import re
 import typing
 from collections.abc import Callable, Iterable, KeysView
@@ -804,11 +805,19 @@ class OmegaConfigLoader(AbstractConfigLoader):
         return OmegaConf.to_container(OmegaConf.unsafe_merge(config, env_config))
 
     def _is_hidden(self, path_str: str) -> bool:
-        """Check if path contains any hidden directory or is a hidden file"""
+        """Check if path contains any hidden directory or is a hidden file.
+
+        Symlinks are not followed, so a file with a visible name that points at
+        a hidden target is not hidden. Kubernetes mounts ConfigMaps that way
+        (``parameters.yml -> ..data/parameters.yml -> ..<timestamp>/parameters.yml``)
+        and every file in such a mount used to be skipped.
+        """
         path = Path(path_str)
-        conf_path = Path(self.conf_source).resolve().as_posix()
         if self._protocol == "file":
-            path = path.resolve()
+            path = Path(os.path.abspath(path))
+            conf_path = Path(os.path.abspath(self.conf_source)).as_posix()
+        else:
+            conf_path = Path(self.conf_source).resolve().as_posix()
         posix_path = path.as_posix()
         if posix_path.startswith(conf_path):
             posix_path = posix_path.replace(conf_path, "")

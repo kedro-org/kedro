@@ -423,6 +423,24 @@ class TestOmegaConfigLoader:
         )
 
     @use_config_dir
+    @pytest.mark.parametrize("value", [None, 0.5, {}])
+    def test_mapping_vs_value_duplicate(self, tmp_path, value):
+        """A key that is a mapping in one parameters file and a plain
+        value in another is a duplicate, not a silent merge."""
+        _write_yaml(
+            tmp_path / _BASE_ENV / "parameters_1.yml",
+            {"model_options": {"test_size": 0.2}},
+        )
+        _write_yaml(
+            tmp_path / _BASE_ENV / "parameters_2.yml",
+            {"model_options": value},
+        )
+        with pytest.raises(ValueError, match="Duplicate keys found in.*model_options"):
+            OmegaConfigLoader(
+                tmp_path, base_env=_BASE_ENV, default_run_env=_DEFAULT_RUN_ENV
+            )["parameters"]
+
+    @use_config_dir
     def test_pattern_key_not_found(self, tmp_path):
         """Check the error if no config files satisfy a given pattern"""
         key = "non-existent-pattern"

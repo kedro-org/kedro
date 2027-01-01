@@ -625,7 +625,7 @@ class OmegaConfigLoader(AbstractConfigLoader):
 
         for key, value in cfg.items():
             full_key = f"{parent_key}.{key}" if parent_key else key
-            if isinstance(value, dict):
+            if isinstance(value, dict) and value:
                 keys.update(self._get_all_keys(value, full_key))
             else:
                 keys.add(full_key)
@@ -747,6 +747,16 @@ class OmegaConfigLoader(AbstractConfigLoader):
                 config2 = seen_files_to_keys[filepath2]
 
                 combined_keys = config1 & config2
+                # A leaf in one file also conflicts with a mapping under the
+                # same key in another (e.g. `model_options: null` vs
+                # `model_options: {test_size: 0.2}`), which leaf-key
+                # intersection alone does not catch.
+                for key1 in config1:
+                    for key2 in config2:
+                        if key1.startswith(f"{key2}."):
+                            combined_keys.add(key2)
+                        elif key2.startswith(f"{key1}."):
+                            combined_keys.add(key1)
                 overlapping_keys = {
                     key for key in combined_keys if not key.startswith("_")
                 }
